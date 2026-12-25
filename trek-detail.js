@@ -43,31 +43,36 @@ document.addEventListener('DOMContentLoaded', async () => {
   const urlParams = new URLSearchParams(window.location.search);
   const slug = urlParams.get('slug') || 'kedarkantha';
 
-  // Load trek data
+  let trek;
   try {
     const res = await fetch(`/api/treks/slug/${encodeURIComponent(slug)}`);
     if (!res.ok) throw new Error('Trek not found');
     const json = await res.json();
     if (!json.success || !json.data) throw new Error('Trek data missing');
 
-    const trek = json.data;
-    renderTrekDetails(trek);
-
-    // Load companies concurrently (non-blocking, isolated error handling)
-    loadTrekCompanies(slug);
+    trek = json.data;
   } catch (err) {
-    console.error('Failed to load trek:', err);
-    document.getElementById('trekTitle').textContent = 'Trek Not Found';
-    document.getElementById('trekDescription').textContent =
-      'The requested trek could not be loaded. Please return to the explore page.';
-
-    // Still try to show companies section gracefully
-    showCompaniesError();
+    const notice = document.getElementById('detailNotice');
+    const cached = await window.TrekIndiaOfflineStorage?.getPackage(slug).catch(() => null);
+    notice.hidden = false;
+    if (cached) {
+      notice.textContent = 'Offline guide · Saved ' + new Date(cached.generated_at).toLocaleDateString();
+      renderTrekDetails({ ...cached.trek, ...cached.location, duration_label: cached.trek.duration }, true);
+    } else {
+      notice.textContent = 'This trail could not be loaded. Check your connection or choose another trek.';
+      document.getElementById('trekTitle').textContent = 'Trail unavailable';
+      document.querySelectorAll('main, .detail-breadcrumb, .detail-metrics-grid, .detail-badges, .detail-actions').forEach(el => el.remove());
+    }
+    return;
   }
+  renderTrekDetails(trek);
+  loadTrekCompanies(slug);
+  loadReviews(slug);
 });
 
 /* ─── 5. RENDER TREK DETAILS ─────────────────────────────── */
-function renderTrekDetails(trek) {
+function renderTrekDetails(trek, offline = false) {
+  document.getElementById('trailCover').dataset.scene = trek.elevation_m >= 3500 ? 'alpine' : trek.elevation_m >= 2000 ? 'valley' : 'forest';
   // Page Title
   document.title = `${trek.name} — TrekIndia`;
 
@@ -90,7 +95,7 @@ function renderTrekDetails(trek) {
   document.getElementById('metricDuration').textContent = trek.duration_label
     || (trek.duration_hours ? `${trek.duration_hours}h` : '—');
   document.getElementById('metricDistance').textContent = trek.distance_km
-    ? `${trek.distance_km} km` : '—';
+    ? `${Number(trek.distance_km).toLocaleString('en-IN')} km` : '—';
   document.getElementById('metricRating').textContent   = trek.rating
     ? `★ ${parseFloat(trek.rating).toFixed(1)}` : 'Unrated';
   document.getElementById('metricSeason').textContent   = trek.best_time || '—';
@@ -98,18 +103,18 @@ function renderTrekDetails(trek) {
   // Description
   const descEl = document.getElementById('trekDescription');
   if (trek.description) {
-    descEl.innerHTML = `<p>${trek.description.replace(/\n/g, '</p><p>')}</p>`;
+    descEl.innerHTML = `<p>${escapeHtml(trek.description).replace(/\n/g, '</p><p>')}</p>`;
   } else if (trek.short_description) {
     descEl.textContent = trek.short_description;
   } else {
-    descEl.textContent = `${trek.name} is a renowned trekking route in ${locationText}. It features spectacular mountain scenery, rich biodiversity, and rewarding trails for outdoor enthusiasts.`;
+    descEl.textContent = `Route description unavailable. Check access and conditions with local operators in ${locationText}.`;
   }
 
   // Route Details
   document.getElementById('startingPoint').textContent  = trek.starting_point || '—';
   document.getElementById('endingPoint').textContent    = trek.ending_point   || '—';
-  document.getElementById('permitRequired').textContent = trek.permit_required ? 'Yes (Permit required)' : 'No permit required';
-  document.getElementById('entryFee').textContent       = trek.entry_fee ? `₹${trek.entry_fee}` : 'Free';
+  document.getElementById('permitRequired').textContent = trek.permit_required == null ? 'Check locally' : trek.permit_required ? 'Yes (Permit required)' : 'No permit listed';
+  document.getElementById('entryFee').textContent       = trek.entry_fee == null ? 'Check locally' : `₹${Number(trek.entry_fee).toLocaleString('en-IN')}`;
 
   // Map & Coordinates
   const lat = parseFloat(trek.latitude);
@@ -120,6 +125,16 @@ function renderTrekDetails(trek) {
   document.getElementById('districtText').textContent = trek.district || '—';
   document.getElementById('stateText').textContent    = trek.state;
 
+  if (offline) {
+    document.getElementById('detailMap').textContent = 'Map tiles require an internet connection.';
+    document.querySelectorAll('#saveTrekBtn, #completeTrekBtn, .review-form, #reviewsList, .trail-cover').forEach(el => el.remove());
+    document.getElementById('headerOfflineBtn').onclick = () => document.getElementById('detailOfflineContainer').scrollIntoView();
+    window.TrekIndiaAI.initOfflineCompanion('detailOfflineContainer', trek.slug);
+    document.getElementById('btnDownloadOffline').hidden = true;
+    document.getElementById('detailEmergencySosContainer').innerHTML = '<a class="ai-btn-danger" href="tel:112">Call 112 for emergency help</a>';
+    document.getElementById('reviewsList')?.remove();
+    return;
+  }
   if (!isNaN(lat) && !isNaN(lng) && window.L) {
     const map = L.map('detailMap', {
       center: [lat, lng],
@@ -141,7 +156,7 @@ function renderTrekDetails(trek) {
 
     L.marker([lat, lng], { icon })
       .addTo(map)
-      .bindPopup(`<strong>${trek.name}</strong><br/>${locationText}`)
+      .bindPopup(`<strong>${escapeHtml(trek.name)}</strong><br/>${escapeHtml(locationText)}`)
       .openPopup();
   }
 
@@ -151,12 +166,16 @@ function renderTrekDetails(trek) {
   // Initialize TrekIndia AI Ecosystem Components
   if (window.TrekIndiaAI) {
     const trekIdentifier = trek.slug || trek.trek_id;
-    window.TrekIndiaAI.initAltitudeGuardian('detailAltitudeGuardianContainer', trekIdentifier);
-    window.TrekIndiaAI.initCostIntelligence('detailCostIntelligenceContainer', trekIdentifier);
-    window.TrekIndiaAI.initNutritionPlanner('detailNutritionPlannerContainer', trekIdentifier);
-    window.TrekIndiaAI.initTrekVision('detailTrekVisionContainer');
-    window.TrekIndiaAI.initOfflineCompanion('detailOfflineContainer', trekIdentifier);
-    window.TrekIndiaAI.initEmergencySos('detailEmergencySosContainer', trek.trek_id);
+    // One optional widget must never hide the route or the other tools.
+    for (const widget of ['AltitudeGuardian', 'CostIntelligence', 'NutritionPlanner', 'TrekVision', 'OfflineCompanion', 'EmergencySos']) {
+      const id = widget === 'OfflineCompanion' ? 'detailOfflineContainer' : 'detail' + widget + 'Container';
+      try {
+        window.TrekIndiaAI['init' + widget](id, widget === 'EmergencySos' ? trek.trek_id : trekIdentifier);
+      } catch (err) {
+        console.error('Could not initialize ' + widget, err);
+        document.getElementById(id).textContent = 'This tool is currently unavailable.';
+      }
+    }
   }
 
   // Header quick offline guide button handler
@@ -167,7 +186,7 @@ function renderTrekDetails(trek) {
       if (offlineSec) {
         offlineSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
         const btn = offlineSec.querySelector('#btnDownloadOffline');
-        if (btn) btn.click();
+        if (btn && document.getElementById('btnRemoveOffline').style.display === 'none') btn.click();
       }
     });
   }
@@ -504,22 +523,11 @@ async function initUserActions(trek) {
       });
       const data = await res.json();
       if (data.success) {
-        const reviewsList = document.getElementById('reviewsList');
-        const newRev = document.createElement('div');
-        newRev.style.cssText = 'background:var(--detail-card-bg);border:1px solid var(--detail-border);border-radius:12px;padding:16px;margin-top:12px;';
-        newRev.innerHTML = `
-          <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
-            <span style="font-weight:600;color:var(--detail-text);">${escapeHtml(user.full_name || user.username)} (Verified Trekker)</span>
-            <span style="color:#F59E0B;">${'★'.repeat(reviewRating)}</span>
-          </div>
-          <p style="font-size:14px;color:var(--detail-text-muted);line-height:1.6;">${escapeHtml(text)}</p>
-        `;
-        reviewsList.prepend(newRev);
+        await loadReviews(trek.slug);
         document.getElementById('reviewText').value = '';
         reviewRating = 0;
         renderReviewStars(0);
-        alert('Thank you! Your review has been recorded.');
-      }
+      } else throw new Error(data.message);
     } catch (e) {
       console.error(e);
       alert('Failed to submit review.');
@@ -626,4 +634,25 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
+}
+
+async function loadReviews(slug) {
+  const list = document.getElementById('reviewsList');
+  try {
+    const res = await fetch('/api/treks/slug/' + encodeURIComponent(slug) + '/reviews');
+    if (!res.ok) throw new Error();
+    const { data } = await res.json();
+    list.textContent = data.length ? '' : 'No reviews yet. Be the first to share your experience.';
+    for (const review of data) {
+      const item = document.createElement('article');
+      const author = document.createElement('strong');
+      const body = document.createElement('p');
+      author.textContent = '@' + review.username + ' · ' + review.rating + ' / 5';
+      body.textContent = review.review_text;
+      item.append(author, body);
+      list.append(item);
+    }
+  } catch {
+    list.textContent = 'Unable to load reviews right now.';
+  }
 }

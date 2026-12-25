@@ -145,7 +145,18 @@
       if (cfg.maxNativeZoom) options.maxNativeZoom = cfg.maxNativeZoom;
       // Only set subdomains when the tile URL actually uses {s}
       if (cfg.subdomains) options.subdomains = cfg.subdomains;
-      this.currentLayer = L.tileLayer(cfg.url, options).addTo(this.map);
+      const layer = this.currentLayer = L.tileLayer(cfg.url, options);
+      const count = document.getElementById('mapTrekCount');
+      let loaded = false;
+      layer.on('loading', () => { loaded = false; });
+      layer.on('tileload', () => {
+        loaded = true;
+        if (this.currentLayer === layer) count?.classList.remove('map-no-tiles');
+      });
+      layer.on('load', () => {
+        if (this.currentLayer === layer) count?.classList.toggle('map-no-tiles', !loaded);
+      });
+      layer.addTo(this.map);
       this.currentStyle = style;
 
       // Update container class for CSS-driven label theming
@@ -368,15 +379,13 @@
     }
 
     filterByState(stateName) {
-      const filtered = stateName
-        ? this.allTreks.filter(t => t.state === stateName)
-        : this.allTreks;
-      this.renderMarkers(filtered);
-      this.updateCount(filtered.length);
+      this.stateName = stateName;
+      this.filterByAll(this.appliedFilters || {});
     }
 
     filterByAll(filters) {
-      let filtered = [...this.allTreks];
+      this.appliedFilters = structuredClone(filters);
+      let filtered = this.allTreks.filter(t => !this.stateName || t.state === this.stateName);
 
       if (filters.state) {
         filtered = filtered.filter(t => t.state === filters.state);
@@ -384,11 +393,14 @@
       if (filters.difficulty && filters.difficulty.length) {
         filtered = filtered.filter(t => filters.difficulty.includes(t.difficulty));
       }
-      if (filters.maxAltitude) {
+      if (filters.maxAltitude && filters.maxAltitude < 6500) {
         filtered = filtered.filter(t => {
-          const alt = parseInt(t.altitude);
-          return alt <= filters.maxAltitude;
+          const altitude = Number(t.elevation_m || String(t.altitude).replace(/[^0-9.]/g, ''));
+          return altitude > 0 && altitude <= filters.maxAltitude;
         });
+      }
+      if (filters.tags?.length) {
+        filtered = filtered.filter(t => filters.tags.every(tag => t.tags?.includes(tag)));
       }
       if (filters.region) {
         filtered = filtered.filter(t => t.region === filters.region);
@@ -686,6 +698,7 @@
       const altRange = document.getElementById('filterAltitude');
 
       if (!filterBtn || !sidebar) return;
+      sidebar.inert = true;
 
       // Prevent Leaflet map dragging/zooming when scrolling/clicking inside filter sidebar
       if (window.L && L.DomEvent) {
@@ -694,6 +707,7 @@
       }
 
       const openSidebar = () => {
+        sidebar.inert = false;
         sidebar.classList.add('open');
         sidebar.setAttribute('aria-hidden', 'false');
         filterBtn.classList.add('active');
@@ -701,6 +715,7 @@
       };
 
       const closeSidebar = () => {
+        sidebar.inert = true;
         sidebar.classList.remove('open');
         sidebar.setAttribute('aria-hidden', 'true');
         filterBtn.classList.remove('active');
@@ -751,8 +766,14 @@
       document.querySelectorAll('.filter-toggle-row').forEach(row => {
         const toggle = row.querySelector('.filter-toggle');
         if (!toggle) return;
+        row.tabIndex = 0;
+        row.addEventListener('keydown', event => {
+          if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); row.click(); }
+        });
         row.addEventListener('click', () => {
-          toggle.classList.toggle('on');
+          row.setAttribute('aria-checked', String(toggle.classList.toggle('on')));
+          this.activeFilters.tags = [...sidebar.querySelectorAll('.filter-toggle.on')].map(t => t.dataset.tag);
+          this._updateBadge();
         });
       });
 
@@ -760,6 +781,7 @@
         altRange.addEventListener('input', () => {
           const val = altRange.value;
           this.activeFilters.maxAltitude = parseInt(val);
+          this._updateBadge();
           const label = document.getElementById('altRangeVal');
           if (label) label.textContent = `${parseInt(val).toLocaleString()} m`;
           const pct = ((val - altRange.min) / (altRange.max - altRange.min)) * 100;
@@ -774,7 +796,8 @@
 
       clearBtn && clearBtn.addEventListener('click', () => {
         this.activeFilters = { difficulty: [], state: null, maxAltitude: 6500, region: null };
-        document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+        sidebar.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+        sidebar.querySelectorAll('.filter-toggle-row').forEach(row => row.setAttribute('aria-checked', 'false'));
         document.querySelectorAll('.filter-toggle').forEach(t => t.classList.remove('on'));
         if (altRange) {
           altRange.value = 6500;
@@ -790,6 +813,7 @@
     _updateBadge() {
       this.activeCount =
         (this.activeFilters.difficulty ? this.activeFilters.difficulty.length : 0) +
+        (this.activeFilters.tags?.length || 0) +
         (this.activeFilters.state ? 1 : 0) +
         (this.activeFilters.maxAltitude < 6500 ? 1 : 0);
       const badge = document.getElementById('filterBadge');
@@ -813,6 +837,11 @@
     init() {
       const stateItems = document.querySelectorAll('.state-item[data-state]');
 
+      document.getElementById('filterClearBtn')?.addEventListener('click', () => {
+        this.activeState = null;
+        stateItems.forEach(i => i.classList.remove('active', 'marker-glow'));
+        this.markerManager.filterByState(null);
+      });
       stateItems.forEach(item => {
         const stateName = item.dataset.state;
 
@@ -822,10 +851,8 @@
         });
 
         item.addEventListener('mouseleave', () => {
-          if (this.activeState !== stateName) {
-            this.markerManager.clearGlow();
-            item.classList.remove('marker-glow');
-          }
+          this.markerManager.clearGlow();
+          item.classList.remove('marker-glow');
         });
 
         item.addEventListener('click', (e) => {
@@ -959,8 +986,9 @@
     const resetBtn = document.getElementById('mapResetBtn');
     if (resetBtn) {
       resetBtn.addEventListener('click', () => {
+        document.getElementById('filterClearBtn')?.click();
+        document.getElementById('mapSearchClear')?.click();
         trekMap.resetView();
-        document.querySelectorAll('.state-item').forEach(i => i.classList.remove('active'));
       });
     }
 

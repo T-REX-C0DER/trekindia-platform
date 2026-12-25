@@ -19,7 +19,8 @@ class WebSocketManager {
   /**
    * Attach WebSocket server to existing HTTP server
    */
-  init(server) {
+  init(server, allowedOrigins = []) {
+    this.allowedOrigins = allowedOrigins;
     this.wss = new WebSocketServer({
       server,
       path: '/ws/messages',
@@ -53,10 +54,15 @@ class WebSocketManager {
    * Handle incoming WebSocket client connection with authentication
    */
   async handleConnection(ws, req) {
+    const origin = req.headers.origin;
+    if (origin && !this.allowedOrigins.includes(origin)) {
+      ws.close(4003, 'Unrecognized origin');
+      return;
+    }
     ws.isAlive = true;
     ws.on('pong', () => { ws.isAlive = true; });
 
-    // Authenticate user via cookie or authorization header / query param
+    // Authenticate the same session cookie as the web app.
     let user = null;
 
     try {
@@ -64,17 +70,9 @@ class WebSocketManager {
       const token = parsedCookies[COOKIE_NAME];
 
       if (token) {
-        user = verifyToken(token);
+        user = await verifyToken(token);
       }
 
-      // Fallback: Check query string ?token=...
-      if (!user && req.url) {
-        const urlParams = new URL(req.url, 'http://localhost').searchParams;
-        const queryToken = urlParams.get('token');
-        if (queryToken) {
-          user = verifyToken(queryToken);
-        }
-      }
     } catch (err) {
       console.warn('[WebSocket] Token verification failed on handshake:', err.message);
     }
@@ -91,7 +89,6 @@ class WebSocketManager {
 
     const userId = String(user.user_id);
     ws.userId = userId;
-    ws.userEmail = user.email;
 
     // Add socket to user's active connection set
     if (!this.userSockets.has(userId)) {
@@ -99,7 +96,7 @@ class WebSocketManager {
     }
     this.userSockets.get(userId).add(ws);
 
-    console.log(`[WebSocket] User connected: ${userId} (${user.email}). Active sockets: ${this.userSockets.get(userId).size}`);
+    console.log(`[WebSocket] User connected: ${userId}. Active sockets: ${this.userSockets.get(userId).size}`);
 
     // Update DB presence & publish Kafka presence event if first connection
     if (this.userSockets.get(userId).size === 1) {
@@ -276,6 +273,12 @@ class WebSocketManager {
   /**
    * Check if a given user is currently online
    */
+  disconnectUser(userId) {
+    for (const socket of this.userSockets.get(String(userId)) || []) {
+      socket.close(4001, 'Session ended');
+    }
+  }
+
   isUserOnline(userId) {
     const sockets = this.userSockets.get(String(userId));
     return Boolean(sockets && sockets.size > 0);

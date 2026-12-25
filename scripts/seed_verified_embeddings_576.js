@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { query, getClient } from '../backend/src/config/database.js';
+import { query } from '../backend/src/config/database.js';
 import { updateTrekVisualKnowledge } from '../backend/src/services/visualIntelligenceService.js';
 
 const REFERENCE_MAPPINGS = [
@@ -49,7 +49,7 @@ function extractVectorWithPython(imagePath) {
   const pyProcess = spawnSync('python', ['-m', 'backend.python_ai.cli'], {
     input: base64,
     encoding: 'utf-8',
-    timeout: 30000,
+    timeout: 90000,
     maxBuffer: 20 * 1024 * 1024
   });
 
@@ -72,13 +72,7 @@ function extractVectorWithPython(imagePath) {
 }
 
 async function run() {
-  console.log('--- Step 1: Cleaning obsolete 32-dim/64-dim embeddings from DB ---');
-  await query('DELETE FROM trek_visual_embeddings');
-  await query('DELETE FROM trek_image_embeddings');
-  await query('DELETE FROM trek_visual_knowledge');
-  console.log('✅ DB tables cleared.');
-
-  console.log('--- Step 2: Extracting real 576-dim PyTorch embeddings for verified references ---');
+  console.log('Adding missing 576-dimensional official references. Existing images will be preserved.');
   for (const ref of REFERENCE_MAPPINGS) {
     const fullPath = path.resolve(ref.imageFile);
     if (!fs.existsSync(fullPath)) {
@@ -95,7 +89,9 @@ async function run() {
       `INSERT INTO trek_image_embeddings (
          trek_id, image_url, image_hash, embedding, dimensions,
          model_name, model_version, confidence_score, source_type, source_reliability, verification_status, is_active
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, 0.95, 'official_catalog', 0.95, 'verified', TRUE)`,
+       ) SELECT $1, $2, $3, $4, $5, $6, $7, 0.95, 'official_catalog', 0.95, 'verified', TRUE
+         WHERE NOT EXISTS (SELECT 1 FROM trek_image_embeddings
+           WHERE trek_id = $1 AND image_hash = $3 AND dimensions = $5 AND source_type = 'official_catalog')`,
       [
         ref.trekId,
         ref.imageFile,
@@ -110,7 +106,8 @@ async function run() {
     // Insert into trek_visual_embeddings for backwards compatibility
     await query(
       `INSERT INTO trek_visual_embeddings (trek_id, image_url, embedding, feature_tags)
-       VALUES ($1, $2, $3, $4)`,
+       SELECT $1, $2, $3, $4 WHERE NOT EXISTS (SELECT 1 FROM trek_visual_embeddings
+         WHERE trek_id = $1 AND image_url = $2 AND cardinality(embedding) = 576)`,
       [
         ref.trekId,
         ref.imageFile,
@@ -124,7 +121,7 @@ async function run() {
     console.log(`  Updated trek visual knowledge for trek ID ${ref.trekId}.`);
   }
 
-  const check = await query('SELECT count(*) AS total_embeddings, count(DISTINCT trek_id) AS distinct_treks FROM trek_image_embeddings');
+  const check = await query('SELECT count(*) AS total_embeddings, count(DISTINCT trek_id) AS distinct_treks FROM trek_image_embeddings WHERE dimensions=576 AND source_type=\'official_catalog\'');
   console.log(`✅ Success! Seeded ${check.rows[0].total_embeddings} verified 576-dim embeddings across ${check.rows[0].distinct_treks} treks.`);
   process.exit(0);
 }

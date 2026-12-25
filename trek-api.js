@@ -66,8 +66,51 @@ function renderStars(rating) {
 /* =============================================
    TREK CARD RENDERER
    Creates a trek card article element from API data.
-   Images are intentionally left blank per requirements.
    ============================================= */
+const savedIds = new Set();
+let bookmarksReady;
+async function loadBookmarks() {
+  const user = await window.TrekIndiaAuth.ready();
+  if (!user) return;
+  const result = await TrekAPIClient.get('/profile/treks', { status: 'saved' });
+  result.treks.forEach(trek => savedIds.add(trek.trek_id));
+}
+
+function bindBookmark(button, trek) {
+  const render = () => {
+    const saved = savedIds.has(trek.trek_id);
+    button.classList.toggle('saved', saved);
+    button.setAttribute('aria-pressed', String(saved));
+    button.setAttribute('aria-label', (saved ? 'Unsave ' : 'Save ') + trek.name);
+  };
+  button.disabled = true;
+  bookmarksReady ??= loadBookmarks().catch(() => {});
+  bookmarksReady.then(() => {
+    render();
+    button.disabled = false;
+  });
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      const response = await fetch('/api/treks/' + trek.trek_id + '/save', { method: 'POST',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ saved: !savedIds.has(trek.trek_id) }) });
+      if (response.status === 401) {
+        location.href = '/auth.html?redirect=' + encodeURIComponent('/trek-detail.html?slug=' + trek.slug);
+        return;
+      }
+      const result = await response.json();
+      if (!result.success) throw new Error();
+      if (result.saved) savedIds.add(trek.trek_id);
+      else savedIds.delete(trek.trek_id);
+      render();
+    } catch {
+      alert('Your saved trails could not be updated. Please try again.');
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
 const TrekCardRenderer = {
   create(trek, index = 0) {
     const el = document.createElement('article');
@@ -78,7 +121,7 @@ const TrekCardRenderer = {
     el.style.transitionDelay = `${(index % 6) * 0.07}s`;
 
     const elevation = trek.elevation_m ? `${trek.elevation_m.toLocaleString()} m` : (trek.highest_point_m ? `${trek.highest_point_m.toLocaleString()} m` : '—');
-    const distance  = trek.distance_km ? `${trek.distance_km} km` : '—';
+    const distance  = trek.distance_km ? `${Number(trek.distance_km).toLocaleString('en-IN')} km` : '—';
     const duration  = trek.duration_label || (trek.duration_hours ? `${trek.duration_hours}h` : '—');
     const season    = trek.best_time || '—';
     const rating    = trek.rating ? parseFloat(trek.rating).toFixed(1) : '—';
@@ -87,15 +130,10 @@ const TrekCardRenderer = {
 
     el.innerHTML = `
       <div class="trek-card-img-wrap">
-        <div class="trek-card-img-placeholder" aria-hidden="true">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.3">
-            <path d="M3 20L9 8l4 6 3-4 5 10"/>
-            <circle cx="18" cy="5" r="2"/>
-          </svg>
-        </div>
+        <div class="trail-cover" data-scene="${trek.elevation_m >= 3500 ? 'alpine' : trek.elevation_m >= 2000 ? 'valley' : ['forest','camp','ridge','meadow'][index % 4]}" aria-hidden="true"></div>
         <div class="trek-card-overlay"></div>
         <span class="difficulty-badge ${diffClass(trek.difficulty)}">${trek.difficulty || 'Moderate'}</span>
-        <button class="bookmark-btn" aria-label="Save ${trek.name}" data-trek-id="${trek.trek_id}">
+        <button class="bookmark-btn" aria-label="Save ${escapeHtml(trek.name)}" data-trek-id="${trek.trek_id}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
           </svg>
@@ -103,7 +141,7 @@ const TrekCardRenderer = {
       </div>
       <div class="trek-card-body">
         <div class="trek-meta-top">
-          <span class="trek-state">${location}</span>
+          <span class="trek-state">${escapeHtml(location)}</span>
           <div class="trek-rating">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="none">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
@@ -114,7 +152,7 @@ const TrekCardRenderer = {
         <div class="trek-key-metrics">
           <div class="metric-item">
             <span class="metric-icon">🕒</span>
-            <span class="metric-value">${duration}</span>
+            <span class="metric-value">${escapeHtml(duration)}</span>
           </div>
           <div class="metric-item">
             <span class="metric-icon">🥾</span>
@@ -126,23 +164,24 @@ const TrekCardRenderer = {
             <span class="metric-value">${elevation}</span>
           </div>
         </div>
-        <h3 class="trek-name">${trek.name}</h3>
+        <h3 class="trek-name">${escapeHtml(trek.name)}</h3>
         <div class="trek-footer">
-          <span class="trek-season">Best: ${season}</span>
-          <a href="/trek-detail.html?slug=${trek.slug}" class="btn-explore-sm" aria-label="View ${trek.name} details">View Details</a>
+          <span class="trek-season">Best: ${escapeHtml(season)}</span>
+          <a href="/trek-detail.html?slug=${encodeURIComponent(trek.slug)}" class="btn-explore-sm" aria-label="View ${escapeHtml(trek.name)} details">View Details</a>
         </div>
       </div>
     `;
 
     // Click anywhere on card → detail page
     el.addEventListener('click', (e) => {
-      if (e.target.closest('.bookmark-btn')) return;
-      window.location.href = `/trek-detail.html?slug=${trek.slug}`;
+      if (e.target.closest('button, a')) return;
+      window.location.href = `/trek-detail.html?slug=${encodeURIComponent(trek.slug)}`;
     });
     el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') window.location.href = `/trek-detail.html?slug=${trek.slug}`;
+      if (e.target === el && e.key === 'Enter') window.location.href = `/trek-detail.html?slug=${encodeURIComponent(trek.slug)}`;
     });
 
+    bindBookmark(el.querySelector(".bookmark-btn"), trek);
     return el;
   },
 };
@@ -194,7 +233,14 @@ const TrekExplorer = {
     this.bindSearchInput();
     this.bindFilters();
     this.bindSort();
-    await this.load();
+    const url = new URL(location.href);
+    const saved = url.searchParams.get('trails');
+    if (saved) {
+      const filters = new URLSearchParams(saved);
+      const page = Math.max(1, parseInt(filters.get('page'), 10) || 1);
+      const allowed = ['search', 'state', 'difficulty', 'minRating', 'sort', 'order', 'maxDuration', 'minElevation', 'season'];
+      this.explore(Object.fromEntries([...filters].filter(([key]) => allowed.includes(key))), page, false);
+    } else await this.load();
   },
 
   bindSearchInput() {
@@ -203,17 +249,10 @@ const TrekExplorer = {
     input.addEventListener('input', () => {
       clearTimeout(this.searchDebounce);
       this.searchDebounce = setTimeout(() => {
-        const q = input.value.trim();
-        if (q.length === 0) {
-          delete this.activeFilters.search;
-          this.currentPage = 1;
-          this.load();
-        } else if (q.length >= 2) {
-          this.activeFilters.search = q;
-          this.currentPage = 1;
-          this.loadSearch(q);
-        }
-      }, 400);
+        this.activeFilters.search = input.value.trim();
+        this.currentPage = 1;
+        this.load();
+      }, 250);
     });
   },
 
@@ -251,24 +290,21 @@ const TrekExplorer = {
     });
   },
 
-  async loadSearch(q) {
-    this.setLoading(true);
-    try {
-      const res = await TrekAPIClient.searchTreks(q, 50);
-      if (res.success) {
-        this.renderCards(res.data, true);
-        this.updateCount(res.count, res.count, 1);
-        if (this.paginationEl) this.paginationEl.innerHTML = '';
-      }
-    } catch (e) {
-      this.renderError('Search failed. Please try again.');
-    } finally {
-      this.setLoading(false);
-    }
+  explore(filters = {}, page = 1, scroll = true) {
+    clearTimeout(this.searchDebounce);
+    this.activeFilters = { ...filters };
+    this.currentPage = page;
+    document.getElementById('exploreSearchInput').value = filters.search || '';
+    document.getElementById('exploreStateFilter').value = filters.state || '';
+    document.getElementById('exploreDiffFilter').value = filters.difficulty || '';
+    document.getElementById('exploreRatingFilter').value = filters.minRating || '';
+    document.getElementById('exploreSortSelect').value = filters.sort ? filters.sort + ':' + filters.order : 'name:asc';
+    this.load();
+    if (scroll) document.getElementById('explore-all').scrollIntoView();
   },
 
   async load() {
-    if (this.isLoading) return;
+    const request = this.pending = Symbol();
     this.setLoading(true);
     try {
       const params = {
@@ -278,7 +314,14 @@ const TrekExplorer = {
           Object.entries(this.activeFilters).filter(([, v]) => v !== null && v !== undefined && v !== '')
         ),
       };
+      const url = new URL(location.href);
+      const { limit, ...saved } = params;
+      if (saved.page === 1) delete saved.page;
+      if (Object.keys(saved).length) url.searchParams.set('trails', new URLSearchParams(saved));
+      else url.searchParams.delete('trails');
+      if (url.href !== location.href) history.replaceState(history.state, '', url);
       const res = await TrekAPIClient.getTreks(params);
+      if (request !== this.pending) return;
       if (res.success) {
         this.renderCards(res.data, false);
         this.totalTreks  = res.pagination.total;
@@ -286,25 +329,11 @@ const TrekExplorer = {
         this.updateCount(res.data.length, res.pagination.total, res.pagination.page);
         this.renderPagination(res.pagination);
 
-        // Sync Leaflet map if available
-        this.syncMapFilters(params);
       }
-    } catch (e) {
-      this.renderError('Failed to load treks. Please refresh.');
+    } catch {
+      if (request === this.pending) this.renderError('Failed to load trails. Check your connection and retry.');
     } finally {
-      this.setLoading(false);
-    }
-  },
-
-  syncMapFilters(params) {
-    // If Leaflet map is loaded, update its markers to reflect current filters
-    if (window.trekMapInstance) {
-      const { markerManager } = window.trekMapInstance;
-      const filters = {
-        state:      params.state      || null,
-        difficulty: params.difficulty ? [params.difficulty] : [],
-      };
-      markerManager.filterByAll(filters);
+      if (request === this.pending) this.setLoading(false);
     }
   },
 
@@ -396,7 +425,10 @@ const TrekExplorer = {
 
   updateCount(shown, total, page) {
     if (!this.countEl) return;
-    this.countEl.textContent = `Showing ${shown} of ${total.toLocaleString()} treks`;
+    const { maxDuration, minElevation, season } = this.activeFilters;
+    const labels = [maxDuration && 'Up to ' + maxDuration + ' hours',
+      minElevation && 'Above ' + Number(minElevation).toLocaleString() + ' m', season && 'Season · ' + season];
+    this.countEl.textContent = ['Showing ' + shown + ' of ' + total.toLocaleString() + ' treks', ...labels].filter(Boolean).join(' · ');
   },
 
   setLoading(state) {
@@ -410,10 +442,12 @@ const TrekExplorer = {
 
   renderError(message) {
     if (!this.gridEl) return;
+    this.countEl.textContent = 'Trails unavailable';
+    this.paginationEl.replaceChildren();
     this.gridEl.innerHTML = `
       <div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text-secondary);">
         <div style="font-size:40px;margin-bottom:12px;">⚠️</div>
-        <p style="font-size:14px;">${message}</p>
+        <p style="font-size:14px;">${message}</p><button class="btn-outline-green" onclick="TrekExplorer.load()">Retry</button>
       </div>`;
   },
 };
@@ -436,27 +470,18 @@ const StateSection = {
         if (!s) return;
 
         // Update trek count badge
-        const countEl = el.querySelector('.state-trek-count');
+        const countEl = el.querySelector('.state-item-treks');
         if (countEl) {
           countEl.textContent = `${s.trek_count} Treks`;
         }
 
-        // Add state click to load trek explorer with state filter
-        el.addEventListener('click', () => {
-          const exploreSection = document.getElementById('explore-all');
-          if (exploreSection) {
-            const stateSelect = document.getElementById('exploreStateFilter');
-            if (stateSelect) {
-              stateSelect.value           = s.name;
-              TrekExplorer.activeFilters.state = s.name;
-              TrekExplorer.currentPage    = 1;
-              TrekExplorer.load();
-              exploreSection.scrollIntoView({ behavior: 'smooth' });
-            }
-          }
-        });
       });
 
+      const regions = res.data.filter(s => Number(s.trek_count) > 0);
+      document.getElementById('totalRoutes').textContent = regions.reduce((total, s) => total + Number(s.trek_count), 0);
+      document.getElementById('totalRegions').textContent = regions.length;
+      const planner = document.getElementById('aiState');
+      regions.sort((a, b) => a.name.localeCompare(b.name)).forEach(s => planner.add(new Option(s.name, s.name)));
       // Populate the state filter dropdown in explore section
       const stateSelect = document.getElementById('exploreStateFilter');
       if (stateSelect && stateSelect.options.length <= 1) {
@@ -469,51 +494,13 @@ const StateSection = {
             opt.textContent = `${s.name} (${s.trek_count})`;
             stateSelect.appendChild(opt);
           });
+        stateSelect.value = TrekExplorer.activeFilters.state || "";
       }
     } catch (e) {
       console.warn('TrekIndia: Could not load state counts', e);
     }
   },
 };
-
-/* =============================================
-   HERO SEARCH — wires hero search bar to explore section
-   ============================================= */
-function initHeroSearch() {
-  const heroInput = document.querySelector('.hero-search input');
-  const heroBtn   = document.querySelector('.hero-search-btn');
-
-  function doHeroSearch() {
-    const q = heroInput?.value?.trim();
-    if (!q) return;
-    const exploreSection = document.getElementById('explore-all');
-    if (exploreSection) {
-      const exploreInput = document.getElementById('exploreSearchInput');
-      if (exploreInput) {
-        exploreInput.value = q;
-        TrekExplorer.activeFilters.search = q;
-        TrekExplorer.currentPage = 1;
-        TrekExplorer.loadSearch(q);
-      }
-      exploreSection.scrollIntoView({ behavior: 'smooth' });
-    }
-  }
-
-  heroBtn?.addEventListener('click', doHeroSearch);
-  heroInput?.addEventListener('keydown', e => { if (e.key === 'Enter') doHeroSearch(); });
-
-  // Hero pills
-  document.querySelectorAll('.hero-pill').forEach(pill => {
-    pill.addEventListener('click', () => {
-      if (heroInput) heroInput.value = pill.textContent;
-      doHeroSearch();
-    });
-  });
-}
-
-/* =============================================
-   ESSENTIAL TREK GEAR MARKETPLACE (DYNAMIC & DATABASE-DRIVEN)
-   ============================================= */
 
 function escapeHtml(str) {
   if (!str) return '';
@@ -732,12 +719,23 @@ const GearMarketplace = {
     const html = products.map((product, index) => this.createCardHtml(product, index)).join('');
     this.trackEl.innerHTML = html;
 
-    // Attach wishlist button listeners
+    this.trackEl.querySelectorAll('.gear-img').forEach(img => {
+      img.addEventListener('error', () => img.remove(), { once: true });
+      if (img.complete && !img.naturalWidth) img.remove();
+    });
+    // Keep gear favourites on this device.
     this.trackEl.querySelectorAll('.gear-wishlist-btn').forEach(btn => {
+      const key = 'gear-favorite:' + btn.dataset.productName;
+      const saved = localStorage.getItem(key) === 'true';
+      btn.dataset.wishlisted = String(saved);
+      btn.classList.toggle('wishlisted', saved);
+      btn.setAttribute('aria-pressed', String(saved));
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
         const isWishlisted = btn.dataset.wishlisted === 'true';
+        localStorage.setItem(key, String(!isWishlisted));
+        btn.setAttribute('aria-pressed', String(!isWishlisted));
         btn.dataset.wishlisted = !isWishlisted ? 'true' : 'false';
         btn.classList.toggle('wishlisted', !isWishlisted);
         const name = btn.dataset.productName || 'product';
@@ -760,19 +758,13 @@ const GearMarketplace = {
     const iconSvg = getCategoryPlaceholderIcon(category);
 
     // Image / Placeholder Markup
-    let mediaMarkup = '';
-    if (hasImage) {
-      mediaMarkup = `
-        <img src="${escapeHtml(product.image_url)}" alt="${escapeHtml(name)}" class="gear-img" loading="lazy" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\\'gear-placeholder\\'><div class=\\'gear-placeholder-icon\\'>${iconSvg.replace(/'/g, "\\'")}</div><span class=\\'gear-placeholder-tag\\'>${escapeHtml(category)}</span></div>';" />
-      `;
-    } else {
-      mediaMarkup = `
-        <div class="gear-placeholder" aria-hidden="true">
-          <div class="gear-placeholder-icon">${iconSvg}</div>
-          <span class="gear-placeholder-tag">${escapeHtml(category)}</span>
-        </div>
-      `;
-    }
+    const mediaMarkup = `
+      ${hasImage ? `<img src="${escapeHtml(product.image_url)}" alt="${escapeHtml(name)}" class="gear-img" loading="lazy" />` : ''}
+      <div class="gear-placeholder" aria-hidden="true">
+        <div class="gear-placeholder-icon">${iconSvg}</div>
+        <span class="gear-placeholder-tag">${escapeHtml(category)}</span>
+      </div>
+    `;
 
     // Where to Buy Store Links (Amazon, Flipkart, Official Brand)
     const storeLinks = [];
@@ -895,16 +887,6 @@ window.TREKINDIA_MAP_API_URL = '/api/treks/map';
    BOOT
    ============================================= */
 document.addEventListener('DOMContentLoaded', async () => {
-  // Initialize hero search
-  initHeroSearch();
-
-  // Initialize state counts
-  await StateSection.init();
-
-  // Initialize explore section
-  await TrekExplorer.init();
-
-  // Initialize Essential Trek Gear marketplace
-  await GearMarketplace.init();
+  await Promise.all([TrekExplorer.init(), StateSection.init(), GearMarketplace.init()]);
 });
 

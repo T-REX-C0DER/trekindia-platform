@@ -9,7 +9,7 @@
   'use strict';
 
   // ─── AVATAR CATALOG (DiceBear + Unsplash fallbacks) ─────────────────────────
-  const DEFAULT_AVATAR = 'https://api.dicebear.com/7.x/adventurer/svg?seed=trekindia&backgroundColor=2d6a4f';
+  const DEFAULT_AVATAR = '/whitebg_logo_processed.png';
 
   function getAvatarSrc(url) {
     if (!url) return DEFAULT_AVATAR;
@@ -53,7 +53,7 @@
     initTheme();
     initWindowResize();
 
-    const user = await checkAuthentication();
+    const user = await window.TrekIndiaAuth.ready();
     if (!user) {
       window.location.href = 'auth.html?redirect=/messages&message=auth_required';
       return;
@@ -66,7 +66,12 @@
     initWebSocket();
     loadAvailableTreks();
 
-    await loadConversations();
+    const shareId = new URLSearchParams(location.search).get('post');
+    if (/^\d+$/.test(shareId)) {
+      state.pendingPost = location.origin + '/community?post=' + shareId;
+      showToast('Choose a chat to share the post.');
+    }
+    await loadConversations(!state.pendingPost);
     handleUrlParameters();
 
     window.addEventListener('trekindia:user-updated', (e) => {
@@ -78,21 +83,6 @@
   }
 
   // ─── 2. AUTHENTICATION GUARD ───────────────────────────────────────────────
-  async function checkAuthentication() {
-    try {
-      const res = await fetch('/api/auth/me', {
-        credentials: 'include',
-        headers: { 'Accept': 'application/json' }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && data.user) return data.user;
-      }
-    } catch (err) {
-      console.warn('[Messaging] Auth verification error:', err);
-    }
-    return null;
-  }
 
   function updateUserAvatarUI(user) {
     const avatarEl = document.getElementById('msgNavUserAvatar');
@@ -626,6 +616,7 @@
     const url = new URL(window.location.href);
     url.searchParams.set('conv', convId);
     url.searchParams.delete('user');
+    url.searchParams.delete('post');
     window.history.pushState({ convId }, '', url.toString());
 
     document.querySelectorAll('.msg-conv-item').forEach(el => {
@@ -646,6 +637,7 @@
     try {
       const res = await fetch(`/api/community/messages/conversations/${convId}`, { credentials: 'include' });
       const data = await res.json();
+      if (state.activeConversationId !== convId) return;
       if (data.success && data.conversation) {
         state.activeConversationData = data.conversation;
         renderActiveChat(data.conversation);
@@ -688,6 +680,11 @@
 
     const firstName = conv.participant?.full_name?.split(' ')[0] || 'Trekker';
     if (chatInput) {
+      if (state.pendingPost) {
+        chatInput.value = state.pendingPost;
+        state.pendingPost = null;
+        updateSendButtonState();
+      }
       chatInput.placeholder = `Message ${firstName}...`;
       chatInput.focus();
     }
@@ -867,13 +864,13 @@
               <div class="msg-trek-card-body">
                 <div class="msg-trek-card-name">🏔️ ${escapeHtml(trek.name)}</div>
                 <div class="msg-trek-card-stats">
-                  <span>⛰️ ${escapeHtml(trek.elevation || trek.altitude || '3,800m')}</span>
-                  <span>⏱️ ${escapeHtml(trek.distance || trek.duration || '6 Days')}</span>
+                  <span>⛰️ ${escapeHtml(trek.elevation || trek.altitude || '—')}</span>
+                  <span>⏱️ ${escapeHtml(trek.distance || trek.duration || '—')}</span>
                 </div>
-                <button type="button" class="msg-trek-view-btn" onclick="window.location.href='index.html#treks'">
+                <a class="msg-trek-view-btn" href="${trek.slug ? '/trek-detail.html?slug=' + encodeURIComponent(trek.slug) : '/#explore-all'}">
                   <span>View Route Details</span>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-                </button>
+                </a>
               </div>
             </div>
             ${footerHtml}
@@ -1270,23 +1267,15 @@
   // ─── 12. SHARE TREK ROUTE MODAL ─────────────────────────────────────────────
   async function loadAvailableTreks() {
     try {
-      const res = await fetch('/api/treks');
-      const data = await res.json();
-      state.availableTreks = data.treks || data.data || [];
+      state.availableTreks = await loadTrailPicker();
     } catch (err) {
-      state.availableTreks = [
-        { id: 1, name: 'Kedarkantha Trek', altitude: '3,810m', difficulty: 'Easy–Moderate', duration: '6 Days', state: 'Uttarakhand', image: 'https://images.unsplash.com/photo-1626015365107-338c45028f39?w=600&q=80' },
-        { id: 2, name: 'Hampta Pass', altitude: '4,287m', difficulty: 'Advanced', duration: '5 Days', state: 'Himachal Pradesh', image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600&q=80' },
-        { id: 3, name: 'Valley of Flowers', altitude: '3,858m', difficulty: 'Easy', duration: '6 Days', state: 'Uttarakhand', image: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=600&q=80' },
-        { id: 4, name: 'Roopkund Mystery Lake', altitude: '5,029m', difficulty: 'Hard', duration: '8 Days', state: 'Uttarakhand', image: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&q=80' },
-        { id: 5, name: 'Rajmachi Fort Trek', altitude: '820m', difficulty: 'Moderate', duration: '2 Days', state: 'Maharashtra', image: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600&q=80' },
-        { id: 6, name: 'Harishchandragad', altitude: '1,422m', difficulty: 'Moderate–Hard', duration: '2 Days', state: 'Maharashtra', image: 'https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=600&q=80' },
-        { id: 8, name: 'Sandakphu Phalut Peak', altitude: '3,636m', difficulty: 'Hard', duration: '6 Days', state: 'West Bengal', image: 'https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=600&q=80' }
-      ];
+      state.availableTreks = [];
+      showToast('Could not load the trail list. Try again later.');
     }
   }
 
-  function openShareTrekModal() {
+  async function openShareTrekModal() {
+    if (!state.availableTreks.length) await loadAvailableTreks();
     const modal = document.getElementById('shareTrekModal');
     const searchInput = document.getElementById('shareTrekSearchInput');
     if (!modal) return;
@@ -1315,7 +1304,7 @@
       return;
     }
 
-    list.innerHTML = treks.map(t => `
+    list.innerHTML = treks.slice(0, 40).map(t => `
       <button type="button" class="msg-trek-pick-row" data-trek-id="${t.id || t.trek_id}">
         <img src="${escapeHtml(t.image || 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=200')}" class="msg-trek-pick-img" alt="${escapeHtml(t.name)}" />
         <div class="msg-trek-pick-info">
@@ -1334,14 +1323,7 @@
           document.getElementById('shareTrekModal')?.classList.remove('open');
           sendChatMessage({
             message_type: 'trek_card',
-            trek_data: {
-              id: selectedTrek.id || selectedTrek.trek_id,
-              name: selectedTrek.name,
-              altitude: selectedTrek.altitude || selectedTrek.elevation || '3,800m',
-              difficulty: selectedTrek.difficulty || 'Moderate',
-              duration: selectedTrek.duration || '5-6 Days',
-              image: selectedTrek.image || 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600'
-            }
+            trek_data: selectedTrek
           });
         }
       });

@@ -7,7 +7,7 @@ import { query, getClient } from '../config/database.js';
 export async function registerUser({ full_name, username, email, password }) {
   // Check duplicates
   const existingCheck = await query(
-    `SELECT email, username FROM users WHERE email = $1 OR username = $2 LIMIT 1`,
+    `SELECT email, username FROM users WHERE email = $1 OR LOWER(username) = LOWER($2) LIMIT 1`,
     [email, username]
   );
 
@@ -76,7 +76,7 @@ export async function registerUser({ full_name, username, email, password }) {
  */
 export async function loginUser({ email, password }) {
   const result = await query(
-    `SELECT user_id, username, email, password_hash, full_name, profile_image, bio, state, city, is_verified, role, created_at
+    `SELECT user_id, username, email, password_hash, session_version, full_name, profile_image, bio, state, city, is_verified, role, created_at
      FROM users WHERE email = $1`,
     [email]
   );

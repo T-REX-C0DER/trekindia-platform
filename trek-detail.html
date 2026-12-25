@@ -5,15 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Trek Details — TrekIndia</title>
   <meta name="description" content="Explore detailed trek itinerary, difficulty, height, distance, maps and reviews."/>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/fonts.css" />
   <link rel="stylesheet" href="style.css"/>
   <link rel="stylesheet" href="auth.css"/>
   <link rel="stylesheet" href="trek-detail.css"/>
   <link rel="stylesheet" href="ai-ecosystem.css"/>
   <!-- Leaflet.js Map -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css"/>
 
   <!-- Apply dark mode BEFORE first paint to prevent flash of light mode -->
   <script>
@@ -57,13 +55,13 @@
       </a>
       <div class="nav-center">
         <ul class="nav-links">
-          <li class="nav-item"><a href="index.html#treks"     class="nav-link">Explore</a></li>
+          <li class="nav-item"><a href="index.html#explore-all"     class="nav-link">Explore</a></li>
           <li class="nav-item"><a href="index.html#states"    class="nav-link">Destinations</a></li>
           <li class="nav-item"><a href="index.html#companies" class="nav-link">Companies</a></li>
         </ul>
       </div>
       <div class="nav-actions" style="display:flex;align-items:center;gap:10px;">
-        <a href="index.html#treks" class="btn-primary">← Back to Exploration</a>
+        <a href="index.html#explore-all" class="btn-primary">← All treks</a>
       </div>
     </div>
   </nav>
@@ -73,11 +71,12 @@
     <div class="container">
       <div class="detail-breadcrumb">
         <a href="index.html">Home</a> <span>/</span>
-        <a href="index.html#treks">Treks</a> <span>/</span>
+        <a href="index.html#explore-all">Treks</a> <span>/</span>
         <span id="breadcrumbState">State</span> <span>/</span>
         <span id="breadcrumbName">Trek Name</span>
       </div>
 
+      <p id="detailNotice" role="status" hidden></p>
       <div class="detail-title-wrap">
         <div>
           <h1 class="detail-title" id="trekTitle">Loading Trek...</h1>
@@ -143,14 +142,7 @@
 
       <!-- Left Column: Details & Reviews -->
       <div>
-        <!-- Neutral Image Placeholder Container -->
-        <div class="detail-hero-placeholder">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 20L9 8l4 6 3-4 5 10"/>
-            <circle cx="18" cy="5" r="2"/>
-          </svg>
-          <p>Trek Media &amp; Photo Gallery (Image placeholder — imagery pending)</p>
-        </div>
+        <div class="trail-cover" id="trailCover" aria-hidden="true"></div>
 
         <!-- Description Card -->
         <section class="detail-card">
@@ -223,7 +215,7 @@
           </div>
 
           <!-- Existing Reviews List -->
-          <div id="reviewsList" style="display:flex;flex-direction:column;gap:16px;">
+          <div id="reviewsList" aria-live="polite" style="display:flex;flex-direction:column;gap:16px;">
             <p style="color:var(--detail-text-muted);font-size:14px;">No reviews yet. Be the first trekker to leave a review!</p>
           </div>
         </section>
@@ -366,7 +358,7 @@
   </div>
 
   <!-- Leaflet JS -->
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="auth-client.js"></script>
   <script src="offline-storage.js"></script>
   <script src="ai-ecosystem.js"></script>

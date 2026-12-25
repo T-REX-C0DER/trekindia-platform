@@ -6,7 +6,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import * as aiController from '../controllers/aiController.js';
-import { authMiddleware, requireAuth } from '../middleware/authMiddleware.js';
+import { authMiddleware, requireAuth, requireRole } from '../middleware/authMiddleware.js';
 
 const router = Router();
 
@@ -36,13 +36,13 @@ router.post('/photo-discovery/search', aiLimiter, authMiddleware, aiController.s
 router.post('/visual/analyze', aiLimiter, authMiddleware, aiController.analyzeVisual);
 router.post('/visual/feedback', aiLimiter, authMiddleware, aiController.submitVisualFeedback);
 router.get('/visual/treks/:trekId/knowledge', authMiddleware, aiController.getTrekVisualKnowledge);
-router.post('/visual/posts/:postId/process', authMiddleware, aiController.processPostVisuals);
-router.post('/visual/admin/backfill', authMiddleware, aiController.runBackfill);
-router.get('/visual/admin/metrics', authMiddleware, aiController.getVisualMetrics);
+router.post('/visual/posts/:postId/process', requireRole('admin'), aiController.processPostVisuals);
+router.post('/visual/admin/backfill', requireRole('admin'), aiController.runBackfill);
+router.get('/visual/admin/metrics', requireRole('admin'), aiController.getVisualMetrics);
 
 // 8. AI Trek Nutrition Planner
 router.post('/nutrition/plan', aiLimiter, authMiddleware, aiController.generateNutritionPlan);
-router.get('/nutrition/plans/:id', authMiddleware, aiController.getNutritionPlan);
+router.get('/nutrition/plans/:id', requireAuth, aiController.getNutritionPlan);
 router.get('/nutrition/my-plans', requireAuth, aiController.getUserNutritionPlans);
 
 export default router;

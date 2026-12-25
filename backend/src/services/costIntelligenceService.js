@@ -7,7 +7,7 @@ import { query, getClient } from '../config/database.js';
 import { generateAIText } from '../ai/aiProvider.js';
 
 /**
- * Standard baseline unit costs (INR) based on verified Indian trekking logistics
+ * Illustrative baseline costs in INR. Confirm rates with local operators.
  */
 const COST_BENCHMARKS = {
   transportation: {
@@ -42,10 +42,10 @@ const COST_BENCHMARKS = {
 /**
  * Calculate deterministic cost breakdown for a given tier
  */
-function calculateTierCost({ trek, durationDays, groupSize, tier, gearNeeded = 'basic' }) {
+export function calculateTierCost({ trek, durationDays, groupSize, tier, gearNeeded = 'basic', travelFare = 0 }) {
   const days = Math.max(1, parseInt(durationDays, 10));
   const people = Math.max(1, parseInt(groupSize, 10));
-  const nights = Math.max(1, days - 1);
+  const nights = Math.max(0, days - 1);
 
   // 1. Transportation
   let transportTotal = 0;
@@ -88,7 +88,8 @@ function calculateTierCost({ trek, durationDays, groupSize, tier, gearNeeded = '
   const gearTotal = gearRate * people;
 
   // Subtotal
-  const subtotal = transportTotal + accommodationTotal + foodTotal + operatorTotal + permitTotal + gearTotal;
+  const travelTotal = travelFare * people;
+  const subtotal = travelTotal + transportTotal + accommodationTotal + foodTotal + operatorTotal + permitTotal + gearTotal;
 
   // 7. Contingency (12%)
   const contingencyTotal = Math.round(subtotal * COST_BENCHMARKS.contingency_percentage);
@@ -102,11 +103,12 @@ function calculateTierCost({ trek, durationDays, groupSize, tier, gearNeeded = '
     total_group_cost_inr: Math.round(grandTotal),
     per_person_inr: perPerson,
     components: [
-      { category: 'Transportation', amount_inr: Math.round(transportTotal), is_shared: tier === 'comfortable', notes: `${tier} transport round-trip for ${people} trekkers` },
+      ...(travelTotal ? [{ category: 'Travel to region', amount_inr: travelTotal, is_shared: false, notes: 'Your return fare per person × ' + people }] : []),
+      { category: 'Local transportation', amount_inr: Math.round(transportTotal), is_shared: tier === 'comfortable', notes: `${tier} transport round-trip for ${people} trekkers` },
       { category: 'Accommodation', amount_inr: Math.round(accommodationTotal), is_shared: false, notes: `${nights} nights at ${tier} mountain stays` },
       { category: 'Food & Nutrition', amount_inr: Math.round(foodTotal), is_shared: false, notes: `${days} days trail meals and energy supplements` },
       { category: 'Guide / Operator', amount_inr: Math.round(operatorTotal), is_shared: tier === 'budget', notes: `${days} days guide/operator service` },
-      { category: 'Permits & Forest Fees', amount_inr: Math.round(permitTotal), is_shared: false, notes: trek.permit_required ? 'Verified government/forest permit fees' : 'Local entry/panchayat fees' },
+      { category: 'Permits & Forest Fees', amount_inr: Math.round(permitTotal), is_shared: false, notes: trek.permit_required ? 'Listed permit fee, confirm before travel' : 'Local entry/panchayat fees' },
       { category: 'Gear Rental', amount_inr: Math.round(gearTotal), is_shared: false, notes: `${gearNeeded} mountain equipment pack` },
       { category: 'Contingency Buffer', amount_inr: contingencyTotal, is_shared: true, notes: '12% safety buffer for weather disruptions or transit delays' }
     ]
@@ -119,7 +121,8 @@ function calculateTierCost({ trek, durationDays, groupSize, tier, gearNeeded = '
 export async function estimateTrekCost({
   trekId,
   trekSlug,
-  startingCity = 'Delhi',
+  startingCity = 'Regional hub',
+  travelFare = 0,
   groupSize = 2,
   durationDays = null,
   tier = 'standard',
@@ -127,9 +130,14 @@ export async function estimateTrekCost({
   userId = null
 }) {
   // Validate inputs
-  const size = parseInt(groupSize, 10);
-  if (isNaN(size) || size <= 0) {
-    throw new Error('Group size must be a positive integer.');
+  const size = Number(groupSize);
+  const fare = Number(travelFare);
+  if (!Number.isInteger(size) || size < 1 || size > 20 ||
+      !Number.isInteger(fare) || fare < 0 || fare > 1000000 ||
+      !['budget', 'standard', 'comfortable'].includes(tier) ||
+      !['basic', 'none', 'complete'].includes(gearNeeded) ||
+      (durationDays != null && (!Number.isInteger(Number(durationDays)) || durationDays < 1 || durationDays > 90))) {
+    throw Object.assign(new Error('Choose valid travel costs, group size, dates and gear.'), { statusCode: 400 });
   }
 
   // 1. Fetch Trek Details
@@ -162,9 +170,9 @@ export async function estimateTrekCost({
   }
 
   // 2. Deterministic calculations across all 3 tiers
-  const budgetPlan = calculateTierCost({ trek, durationDays: days, groupSize: size, tier: 'budget', gearNeeded });
-  const standardPlan = calculateTierCost({ trek, durationDays: days, groupSize: size, tier: 'standard', gearNeeded });
-  const comfortablePlan = calculateTierCost({ trek, durationDays: days, groupSize: size, tier: 'comfortable', gearNeeded });
+  const budgetPlan = calculateTierCost({ trek, durationDays: days, groupSize: size, tier: 'budget', gearNeeded, travelFare: fare });
+  const standardPlan = calculateTierCost({ trek, durationDays: days, groupSize: size, tier: 'standard', gearNeeded, travelFare: fare });
+  const comfortablePlan = calculateTierCost({ trek, durationDays: days, groupSize: size, tier: 'comfortable', gearNeeded, travelFare: fare });
 
   const activePlan = tier === 'budget' ? budgetPlan : (tier === 'comfortable' ? comfortablePlan : standardPlan);
 
@@ -209,7 +217,7 @@ Provide 2-3 concise bullet points explaining where cost variances originate (e.g
           tier,
           activePlan.total_group_cost_inr,
           activePlan.per_person_inr,
-          JSON.stringify({ gearNeeded, effective_date: new Date().toISOString() })
+          JSON.stringify({ gearNeeded, travelFare: fare, effective_date: new Date().toISOString() })
         ]
       );
       estimateId = insEstimate.rows[0].estimate_id;
@@ -241,6 +249,7 @@ Provide 2-3 concise bullet points explaining where cost variances originate (e.g
     },
     query_parameters: {
       starting_city: startingCity,
+      travel_fare: fare,
       group_size: size,
       duration_days: days,
       selected_tier: tier,
@@ -256,7 +265,7 @@ Provide 2-3 concise bullet points explaining where cost variances originate (e.g
     ai_insights: aiInsights,
     metadata: {
       effective_date: new Date().toISOString().split('T')[0],
-      source: 'TrekIndia Verified Mountain Logistics Rate Catalog (2026)',
+      source: 'Illustrative TrekIndia rates and listed entry fees',
       includes_emergency_contingency: '12%'
     }
   };

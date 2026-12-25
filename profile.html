@@ -5,14 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>User Profile — TrekIndia Explorer Dashboard</title>
   <meta name="description" content="Personal TrekIndia explorer profile dashboard, tracking completed treks, summits, distance, badges, and adventure journal." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/fonts.css" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="profile.css" />
   <link rel="stylesheet" href="ai-ecosystem.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+  <script src="/vendor/leaflet/leaflet.js"></script>
   <!-- Apply dark mode BEFORE first paint to prevent flash of light mode -->
   <script>
     (function() {
@@ -55,7 +53,7 @@
       </a>
       <div class="nav-center">
         <ul class="nav-links" role="list">
-          <li class="nav-item"><a href="index.html#treks" class="nav-link">Explore</a></li>
+          <li class="nav-item"><a href="index.html#explore-all" class="nav-link">Explore</a></li>
           <li class="nav-item"><a href="index.html#states" class="nav-link">Destinations</a></li>
           <li class="nav-item"><a href="index.html#companies" class="nav-link">Companies</a></li>
           <li class="nav-item"><a href="index.html#fitness" class="nav-link">Preparation</a></li>
@@ -427,6 +425,7 @@
                 <div class="form-group">
                   <label class="form-label">Email Address</label>
                   <input type="email" class="form-input" id="settingEmail" readonly style="opacity: 0.8;" />
+                  <a href="/auth.html#verify-email" id="verifyProfileEmail" hidden>Verify your email</a>
                 </div>
                 <div class="form-group">
                   <label class="form-label">Username</label>
@@ -441,20 +440,20 @@
               <div class="toggle-row">
                 <div>
                   <div class="toggle-label">Email Notifications</div>
-                  <div class="toggle-sub">Trek recommendations and badge alerts</div>
+                  <div class="toggle-sub">Save a preference for future email updates</div>
                 </div>
                 <label class="switch">
-                  <input type="checkbox" id="toggleEmailNotif" checked />
+                  <input type="checkbox" id="toggleEmailNotif" aria-label="Email notifications" disabled />
                   <span class="slider"></span>
                 </label>
               </div>
               <div class="toggle-row">
                 <div>
-                  <div class="toggle-label">Public Profile</div>
-                  <div class="toggle-sub">Allow fellow trekkers to see your trek history</div>
+                  <div class="toggle-label">Share completed treks</div>
+                  <div class="toggle-sub">Show your trek history to members. Posts and reviews remain visible.</div>
                 </div>
                 <label class="switch">
-                  <input type="checkbox" id="togglePublicProfile" checked />
+                  <input type="checkbox" id="togglePublicProfile" aria-label="Share completed treks" disabled />
                   <span class="slider"></span>
                 </label>
               </div>
@@ -464,7 +463,7 @@
                   <div class="toggle-sub">Switch between light and dark appearance across all pages</div>
                 </div>
                 <label class="switch">
-                  <input type="checkbox" id="toggleDarkMode" />
+                  <input type="checkbox" id="toggleDarkMode" aria-label="Dark mode" />
                   <span class="slider"></span>
                 </label>
               </div>
@@ -633,7 +632,7 @@
         <button class="modal-close-btn" id="btnCloseShareModal">&times;</button>
       </div>
       <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 16px;">
-        Share your trekking dashboard and achievements with friends.
+        Share your community profile with other signed-in trekkers.
       </p>
       <div class="form-group">
         <input type="text" class="form-input" id="shareProfileUrlInput" readonly />

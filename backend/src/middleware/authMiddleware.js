@@ -3,7 +3,8 @@ import { verifyToken, COOKIE_NAME } from '../utils/cookies.js';
 /**
  * Authentication middleware that extracts & validates session token from HttpOnly cookie
  */
-export function authMiddleware(req, res, next) {
+export async function authMiddleware(req, res, next) {
+  if (req.user) return next();
   const token = req.cookies ? req.cookies[COOKIE_NAME] : null;
 
   if (!token) {
@@ -11,7 +12,7 @@ export function authMiddleware(req, res, next) {
     return next();
   }
 
-  const decoded = verifyToken(token);
+  const decoded = await verifyToken(token);
   if (!decoded) {
     req.user = null;
     return next();

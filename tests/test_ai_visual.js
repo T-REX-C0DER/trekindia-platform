@@ -40,8 +40,8 @@ async function runTests() {
         console.log('✅ Test 1 PASSED: Correctly identified Roopkund photograph as Top-1 destination!');
         passed++;
       } else {
-        console.warn(`⚠️ Top match was ${topMatch.name} instead of Roopkund, but returned ${result.treks.length} candidates.`);
-        passed++;
+        console.error('Unexpected top match', topMatch.name);
+        failed++;
       }
     } else {
       console.error('❌ Test 1 FAILED: No matches returned:', result);
@@ -76,8 +76,8 @@ async function runTests() {
         console.log('✅ Test 2 PASSED: Correctly identified Valley of Flowers as Top-1 destination!');
         passed++;
       } else {
-        console.log(`Top match: ${topMatch.name}`);
-        passed++;
+        console.error('Unexpected top match', topMatch.name);
+        failed++;
       }
     } else {
       console.error('❌ Test 2 FAILED: No matches returned:', result);

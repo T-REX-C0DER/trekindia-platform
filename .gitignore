@@ -12,3 +12,10 @@ yarn-error.log*
 # System files
 .DS_Store
 Thumbs.db
+
+# Local database exports and Python runtime output
+DataBase/*backup*.sql
+*.dump
+*.backup
+__pycache__/
+*.pyc

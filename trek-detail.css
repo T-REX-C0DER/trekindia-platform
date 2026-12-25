@@ -782,3 +782,21 @@ body:not(.dark) .theme-icon-sun  { display:none; }
   color: var(--detail-text-muted);
 }
 
+
+#trailCover { height: clamp(190px, 33vw, 370px); border-radius: 22px; margin-bottom: 26px; }
+.detail-main-grid > *, .detail-title-wrap > * { min-width: 0; }
+.detail-actions, .detail-title-wrap, .detail-breadcrumb { flex-wrap: wrap; }
+.detail-card, #reviewsList { overflow-wrap: anywhere; }
+#detailNotice { color: var(--detail-text); padding: 14px; border: 1px solid var(--detail-border); border-radius: 12px; margin-bottom: 18px; }
+#detailMap { overflow: hidden; }
+@media (max-width: 680px) {
+  .detail-header-section { padding: 100px 0 30px; }
+  .detail-title { font-size: 40px; line-height: 1.1; }
+  .detail-actions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); width: 100%; gap: 8px; }
+  .detail-actions .action-btn { padding: 10px 4px; justify-content: center; font-size: 12px; }
+  .detail-metrics-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .detail-metric-card { padding: 14px 6px; }
+  .detail-metric-card:last-child { grid-column: 1 / -1; }
+  .detail-main-grid { grid-template-columns: minmax(0,1fr); }
+  .detail-card { padding: 16px; }
+}

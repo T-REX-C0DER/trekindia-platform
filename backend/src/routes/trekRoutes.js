@@ -4,6 +4,8 @@
  * to avoid Express treating them as :id params.
  */
 
+import { query } from '../config/database.js';
+import { recommendTreks } from '../services/plannerService.js';
 import { Router } from 'express';
 import * as trekController from '../controllers/trekController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
@@ -12,6 +14,30 @@ const router = Router();
 
 // Lightweight map endpoint (must be first)
 router.get('/map',                          trekController.mapTreks);
+
+router.get('/recommendations', async (req, res, next) => {
+  try {
+    res.json({ success: true, data: await recommendTreks(req.query) });
+  } catch (err) { next(err); }
+});
+
+router.get('/companies', async (req, res, next) => {
+  try {
+    const { rows } = await query(`SELECT company_name, website_url,
+      jsonb_array_length(treks) AS routes FROM trek_companies
+      WHERE website_url ~* '^https?://' ORDER BY routes DESC NULLS LAST, company_name`);
+    res.json({ success: true, data: rows });
+  } catch (err) { next(err); }
+});
+
+router.get('/slug/:slug/reviews', async (req, res, next) => {
+  try {
+    const { rows } = await query(`SELECT r.rating, r.review_text, r.updated_at, u.username
+      FROM trek_reviews r JOIN treks t USING (trek_id) JOIN users u USING (user_id)
+      WHERE t.slug = $1 AND t.status = 'active' ORDER BY r.updated_at DESC LIMIT 50`, [req.params.slug]);
+    res.json({ success: true, data: rows });
+  } catch (err) { next(err); }
+});
 
 // Search
 router.get('/search',                       trekController.searchTreks);

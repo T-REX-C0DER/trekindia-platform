@@ -32,7 +32,7 @@ export async function generateAIText(prompt, systemInstruction = '') {
   AI_CONFIG.metrics.totalCalls++;
   AI_CONFIG.metrics.lastActiveTimestamp = new Date();
 
-  const apiKey = AI_CONFIG.gemini.apiKey;
+  const apiKey = AI_CONFIG.provider === 'gemini' ? AI_CONFIG.gemini.apiKey : '';
   if (!apiKey) {
     return {
       success: false,
@@ -146,7 +146,7 @@ export async function generateAIVision(base64Data, mimeType, prompt) {
   AI_CONFIG.metrics.totalCalls++;
   AI_CONFIG.metrics.lastActiveTimestamp = new Date();
 
-  const apiKey = AI_CONFIG.gemini.apiKey;
+  const apiKey = AI_CONFIG.provider === 'gemini' ? AI_CONFIG.gemini.apiKey : '';
   if (!apiKey) {
     return {
       success: false,

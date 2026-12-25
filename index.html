@@ -6,22 +6,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TrekIndia — India's Premium Trekking Discovery Platform</title>
   <meta name="description"
-    content="Discover over 5000+ trekking routes across India. Compare trekking companies, find hidden gems, connect with fellow trekkers and plan unforgettable Himalayan adventures with AI-powered recommendations." />
+    content="Discover trekking routes across India. Compare trekking companies, find hidden gems, connect with fellow trekkers and plan unforgettable Himalayan adventures with personalised trail suggestions." />
   <meta name="keywords"
     content="trekking India, Himalayan treks, trekking companies, trek discovery, AI trek planner, Uttarakhand treks, Himachal treks" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap"
-    rel="stylesheet" />
+  <link rel="stylesheet" href="/fonts.css" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="ai-ecosystem.css" />
   <!-- Leaflet.js Map -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
   <!-- MarkerCluster -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <link rel="stylesheet" href="/vendor/leaflet.markercluster/MarkerCluster.css" />
+  <link rel="stylesheet" href="/vendor/leaflet.markercluster/MarkerCluster.Default.css" />
   <link rel="preload" as="image" href="whitebg_logo_processed.png" />
   <link rel="preload" as="image" href="darkbg_logo_processed.png" />
   <!-- TrekIndia Map Styles -->
@@ -58,7 +53,7 @@
   <!-- ===== FLOATING NAVBAR ===== -->
   <nav class="navbar" id="navbar" role="navigation" aria-label="Main navigation">
     <div class="navbar-inner">
-      <a href="#" class="trekindia-brand" aria-label="TrekIndia home">
+      <a href="#home" class="trekindia-brand" aria-label="TrekIndia home">
         <div class="brand-icon-wrap">
           <img src="whitebg_logo_processed.png" alt="TrekIndia Logo" class="brand-icon-img light-icon" />
           <img src="darkbg_logo_processed.png" alt="TrekIndia Logo" class="brand-icon-img dark-icon" />
@@ -70,17 +65,7 @@
       <div class="nav-center">
         <ul class="nav-links" role="list">
           <li class="nav-item">
-            <a href="#treks" class="nav-link active">Explore</a>
-            <div class="nav-mega-menu" aria-label="Explore menu">
-              <div class="nav-mega-card"><strong>Seasonal Picks</strong><span>Valley of Flowers • Hampta Pass</span>
-              </div>
-              <div class="nav-mega-card"><strong>Weekend Escapes</strong><span>3–5 day treks near major cities</span>
-              </div>
-              <div class="nav-mega-card"><strong>Hidden Gems</strong><span>Low-traffic routes with big views</span>
-              </div>
-              <div class="nav-mega-card"><strong>Live Weather</strong><span>Realtime forecasts for every route</span>
-              </div>
-            </div>
+            <a href="#explore-all" class="nav-link active">Explore</a>
           </li>
           <li class="nav-item"><a href="#states" class="nav-link">Destinations</a></li>
           <li class="nav-item"><a href="#companies" class="nav-link">Companies</a></li>
@@ -186,7 +171,7 @@
     <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
       <div class="mobile-menu-header"
         style="padding: 16px; border-bottom: 1px solid var(--border); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
-        <a href="#" class="trekindia-brand show-mobile-text" aria-label="TrekIndia home">
+        <a href="#home" class="trekindia-brand show-mobile-text" aria-label="TrekIndia home">
           <div class="brand-icon-wrap">
             <img src="whitebg_logo_processed.png" alt="TrekIndia Logo" class="brand-icon-img light-icon" />
             <img src="darkbg_logo_processed.png" alt="TrekIndia Logo" class="brand-icon-img dark-icon" />
@@ -196,7 +181,7 @@
           </div>
         </a>
       </div>
-      <a href="#treks" class="mobile-nav-link">Explore</a>
+      <a href="#explore-all" class="mobile-nav-link">Explore</a>
       <a href="#states" class="mobile-nav-link">Destinations</a>
       <a href="#companies" class="mobile-nav-link">Companies</a>
       <div class="mobile-nav-group">
@@ -237,14 +222,14 @@
       <a href="/community" class="mobile-nav-link">Community</a>
       <a href="#journal" class="mobile-nav-link">Stories</a>
       <a href="#about" class="mobile-nav-link">About</a>
-      <a href="#ai-planner" class="btn-primary mobile-cta">Start Exploring ⭐</a>
+      <a href="#ai-planner" class="btn-primary mobile-cta">Plan a trek</a>
     </div>
   </nav>
 
   <!-- ===== HERO SECTION ===== -->
   <section class="hero" id="home" aria-label="Hero section">
     <div class="hero-bg">
-      <img src="Nature.jpg" alt="Cinematic aerial view of the Himalayas" class="hero-img" id="heroImg" />
+      <img src="Nature.jpg" alt="Cinematic aerial view of the Himalayas" fetchpriority="high" class="hero-img" id="heroImg" />
       <div class="hero-overlay"></div>
     </div>
     <div class="hero-content">
@@ -252,8 +237,7 @@
         Discover India's<br /><em>Hidden Trails</em>
       </h1>
       <p class="hero-subtitle fade-up" style="--delay: 0.4s">
-        Explore over 5,238 trekking routes across India. Compare trekking companies,<br class="break-desktop" />
-        discover hidden gems, connect with fellow trekkers and plan unforgettable adventures.
+        Find a trail by region, season or difficulty. Save your favourites and plan your next trek with the community.
       </p>
       <div class="hero-ctas fade-up" style="--delay: 0.55s">
         <a href="#explore-all" class="btn-primary btn-lg" id="exploreTreksBtn">
@@ -261,7 +245,7 @@
             stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 20L9 8l4 6 3-4 5 10" />
           </svg>
-          Explore 5,000+ Treks
+          Explore trails
         </a>
         <a href="#ai-planner" class="btn-ghost btn-lg" id="aiPlannerBtn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -270,29 +254,15 @@
             <path d="M12 6v6l4 2" />
             <circle cx="18" cy="6" r="4" />
           </svg>
-          Plan My Trek with AI
+          Plan a trek
         </a>
       </div>
-      <div class="hero-stats fade-up" style="--delay: 0.7s" role="region" aria-label="Platform statistics">
-        <div class="stat-item">
-          <span class="stat-number" data-target="5238">0</span>
-          <span class="stat-label">Treks</span>
-        </div>
+      <div class="hero-stats" aria-label="Trail directory">
+        <a href="#explore-all" class="stat-item"><span class="stat-number" id="totalRoutes">—</span><span class="stat-label">Trails</span></a>
         <div class="stat-divider"></div>
-        <div class="stat-item">
-          <span class="stat-number" data-target="28">0</span>
-          <span class="stat-label">States</span>
-        </div>
+        <a href="#states" class="stat-item"><span class="stat-number" id="totalRegions">—</span><span class="stat-label">Regions</span></a>
         <div class="stat-divider"></div>
-        <div class="stat-item">
-          <span class="stat-number" data-target="124">0</span>
-          <span class="stat-label">Companies</span>
-        </div>
-        <div class="stat-divider"></div>
-        <div class="stat-item">
-          <span class="stat-number" data-target="25000" data-suffix="+">0</span>
-          <span class="stat-label">Trekkers</span>
-        </div>
+        <a href="#companies" class="stat-item"><span class="stat-number" id="totalCompanies">—</span><span class="stat-label">Operators</span></a>
       </div>
     </div>
   </section>
@@ -301,16 +271,20 @@
   <section class="section explore-section" id="explore-all" aria-label="Explore all database treks">
     <div class="container">
       <div class="section-header">
-        <div class="section-tag">Live Database Search & Filter</div>
+        <div class="section-tag">Trail directory</div>
         <div class="section-title-row">
-          <h2 class="section-title">All Expeditions & Trails</h2>
-          <span class="explore-trek-count" id="exploreTrekCount"
-            style="color:var(--text-secondary);font-size:14px;font-weight:600;">Loading database treks...</span>
+          <h2 class="section-title">Explore trails</h2>
+          <span class="explore-trek-count" id="exploreTrekCount" role="status"
+            style="color:var(--text-secondary);font-size:14px;font-weight:600;">Loading trails…</span>
         </div>
       </div>
 
       <!-- Feature 7: AI Photo-to-Trek Discovery -->
-      <div id="photoDiscoveryContainer" style="margin-bottom: 28px;"></div>
+      <div class="explore-options">
+        <details class="photo-search"><summary>Search by photo</summary><div id="photoDiscoveryContainer"></div></details>
+        <button type="button" id="clearFilters">Reset filters</button>
+      </div>
+      <div id="offlineLibrary"></div>
 
       <!-- Controls Toolbar -->
       <div class="explore-controls-bar">
@@ -322,7 +296,7 @@
             <path d="m21 21-4.35-4.35" />
           </svg>
           <input type="text" id="exploreSearchInput" class="explore-search-input"
-            placeholder="Search by trek name, district, location..." aria-label="Search database treks" />
+            placeholder="Trail, district or region" aria-label="Search trails" />
         </div>
 
         <!-- Filter Dropdowns -->
@@ -337,6 +311,7 @@
             <option value="Moderate">Moderate</option>
             <option value="Difficult">Difficult</option>
             <option value="Hard">Hard</option>
+            <option value="Extreme">Extreme</option>
           </select>
 
           <select id="exploreRatingFilter" class="explore-filter-select" aria-label="Filter by rating">
@@ -468,7 +443,7 @@
                   <button class="filter-chip" data-difficulty="Easy">Easy</button>
                   <button class="filter-chip" data-difficulty="Moderate">Moderate</button>
                   <button class="filter-chip" data-difficulty="Difficult">Difficult</button>
-                  <button class="filter-chip" data-difficulty="Very Difficult">Very Difficult</button>
+                  <button class="filter-chip" data-difficulty="Hard">Hard</button><button class="filter-chip" data-difficulty="Extreme">Extreme</button>
                 </div>
               </div>
 
@@ -494,7 +469,7 @@
                   <div class="filter-toggle" data-tag="camping"></div>
                 </div>
                 <div class="filter-toggle-row" role="switch" aria-checked="false">
-                  <span class="filter-toggle-label">👨‍👩‍👧 Family Friendly</span>
+                  <span class="filter-toggle-label">👨‍👩‍👧 Family mentioned</span>
                   <div class="filter-toggle" data-tag="family"></div>
                 </div>
                 <div class="filter-toggle-row" role="switch" aria-checked="false">
@@ -566,7 +541,7 @@
 
           <!-- Trek Count Badge -->
           <div class="map-trek-count" id="mapTrekCount" aria-live="polite">
-            <span>35</span> Treks Shown
+            <span>—</span> Treks Shown
           </div>
 
           <!-- Leaflet Map Container -->
@@ -586,11 +561,11 @@
           <h3 class="sidebar-title">Popular States</h3>
           <div class="states-list" id="statesList" role="list">
 
-            <a href="#states" class="state-item active" data-state="Uttarakhand" role="listitem" data-lat="30.3165"
+            <a href="#states" class="state-item" data-state="Uttarakhand" role="listitem" data-lat="30.3165"
               data-lng="78.0322" data-zoom="8">
               <div class="state-item-info">
                 <span class="state-item-name">Uttarakhand</span>
-                <span class="state-item-treks">428 Treks</span>
+                <span class="state-item-treks">View trails</span>
               </div>
               <div class="state-item-tag">HIMALAYAN</div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -603,7 +578,7 @@
               data-lng="77.1734" data-zoom="8">
               <div class="state-item-info">
                 <span class="state-item-name">Himachal Pradesh</span>
-                <span class="state-item-treks">312 Treks</span>
+                <span class="state-item-treks">View trails</span>
               </div>
               <div class="state-item-tag">HIMALAYAN</div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -616,7 +591,7 @@
               data-lng="74.7973" data-zoom="7">
               <div class="state-item-info">
                 <span class="state-item-name">Jammu &amp; Kashmir</span>
-                <span class="state-item-treks">234 Treks</span>
+                <span class="state-item-treks">View trails</span>
               </div>
               <div class="state-item-tag">HIMALAYAN</div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -629,7 +604,7 @@
               data-lng="75.7139" data-zoom="8">
               <div class="state-item-info">
                 <span class="state-item-name">Maharashtra</span>
-                <span class="state-item-treks">287 Treks</span>
+                <span class="state-item-treks">View trails</span>
               </div>
               <div class="state-item-tag">SAHYADRI</div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -642,7 +617,7 @@
               data-lng="88.5122" data-zoom="9">
               <div class="state-item-info">
                 <span class="state-item-name">Sikkim</span>
-                <span class="state-item-treks">186 Treks</span>
+                <span class="state-item-treks">View trails</span>
               </div>
               <div class="state-item-tag">HIMALAYAN</div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -655,7 +630,7 @@
               data-lng="75.7139" data-zoom="8">
               <div class="state-item-info">
                 <span class="state-item-name">Karnataka</span>
-                <span class="state-item-treks">165 Treks</span>
+                <span class="state-item-treks">View trails</span>
               </div>
               <div class="state-item-tag">WESTERN GHATS</div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -665,7 +640,7 @@
             </a>
 
           </div>
-          <a href="#" class="btn-outline-green" id="viewAllStatesBtn">View All 28 States</a>
+          <a href="#explore-all" class="btn-outline-green" id="viewAllStatesBtn">Browse all regions</a>
         </div><!-- /.states-sidebar -->
 
       </div><!-- /.states-layout -->
@@ -690,8 +665,8 @@
                 <path d="M3 20L9 8l4 6 3-4 5 10" />
               </svg>
               <div>
-                <span class="badge-num">5000+</span>
-                <span class="badge-lbl">Verified Treks</span>
+                <span class="badge-num">India</span>
+                <span class="badge-lbl">Trail directory</span>
               </div>
             </div>
           </div>
@@ -713,8 +688,8 @@
                 </svg>
               </div>
               <div>
-                <strong>Verified Trek Information</strong>
-                <p>Every route is verified by expert trekkers and local guides.</p>
+                <strong>Trail information</strong>
+                <p>Check the elevation, distance and starting point of each trail.</p>
               </div>
             </div>
             <div class="feature-item">
@@ -726,7 +701,7 @@
               </div>
               <div>
                 <strong>Compare Trekking Companies</strong>
-                <p>100+ vetted operators with transparent pricing and reviews.</p>
+                <p>Browse operators and check their current departures.</p>
               </div>
             </div>
             <div class="feature-item">
@@ -737,8 +712,8 @@
                 </svg>
               </div>
               <div>
-                <strong>Offline GPX Maps</strong>
-                <p>Download detailed trail maps for offline navigation.</p>
+                <strong>Offline trail guides</strong>
+                <p>Save trail information and coordinates for offline reference.</p>
               </div>
             </div>
             <div class="feature-item">
@@ -750,8 +725,8 @@
                 </svg>
               </div>
               <div>
-                <strong>Live Weather Forecasts</strong>
-                <p>Real-time mountain weather for any trek in India.</p>
+                <strong>Season guides</strong>
+                <p>See the recommended trekking months for each route.</p>
               </div>
             </div>
             <div class="feature-item">
@@ -763,7 +738,7 @@
                 </svg>
               </div>
               <div>
-                <strong>AI Recommendations</strong>
+                <strong>Personalised matches</strong>
                 <p>Personalized trek suggestions based on your fitness and goals.</p>
               </div>
             </div>
@@ -778,12 +753,12 @@
               </div>
               <div>
                 <strong>Community Reviews</strong>
-                <p>25K+ trekkers sharing real trail conditions and experiences.</p>
+                <p>Read and share first-hand experiences on each trail.</p>
               </div>
             </div>
           </div>
 
-          <a href="#" class="btn-primary btn-lg mt-lg" id="exploreSanctuariesBtn">Explore Sanctuaries</a>
+          <a href="#categories" class="btn-primary btn-lg mt-lg" id="exploreSanctuariesBtn">Explore by experience</a>
         </div>
       </div>
     </div>
@@ -795,10 +770,9 @@
       <div class="section-header">
         <div class="section-tag">Physical Readiness</div>
         <div class="section-title-row">
-          <h2 class="section-title">Your Training Dashboard</h2>
+          <h2 class="section-title">Weekly training plan</h2>
         </div>
-        <p class="section-subtitle">We've calculated your readiness based on your last 4 weeks of activity. You're
-          almost ready for <em>Kedarkantha</em>.</p>
+        <p class="section-subtitle">Tap each activity as you finish it. Progress is saved on this device and resets on Monday.</p>
       </div>
       <div class="fitness-layout">
         <!-- Left: Score + Metrics -->
@@ -814,28 +788,8 @@
               </div>
             </div>
             <div class="fitness-score-info">
-              <h3 class="fitness-score-title">Endurance Stat</h3>
-              <p class="fitness-score-desc">Target: 10km run in under 60 min. You are currently at 8.2km.</p>
-            </div>
-          </div>
-          <div class="fitness-bars">
-            <div class="fitness-bar-item">
-              <div class="fitness-bar-label">
-                <span>Leg Strength</span>
-                <span class="fitness-bar-pct" id="legPct">90%</span>
-              </div>
-              <div class="fitness-bar-track">
-                <div class="fitness-bar-fill" data-width="90" id="legBar"></div>
-              </div>
-            </div>
-            <div class="fitness-bar-item">
-              <div class="fitness-bar-label">
-                <span>VO₂ Max Capacity</span>
-                <span class="fitness-bar-pct" id="vo2Pct">62%</span>
-              </div>
-              <div class="fitness-bar-track">
-                <div class="fitness-bar-fill fitness-bar-fill--vo2" data-width="62" id="vo2Bar"></div>
-              </div>
+              <h3 class="fitness-score-title">Sessions completed</h3>
+              <p class="fitness-score-desc">Use this sample week as a starting point. Adapt the sessions to your own fitness and route.</p>
             </div>
           </div>
         </div>
@@ -843,42 +797,42 @@
         <div class="fitness-timeline-card reveal reveal-delay-2">
           <h3 class="fitness-timeline-title">Weekly Training Timeline</h3>
           <div class="fitness-timeline-list">
-            <div class="fitness-timeline-item completed">
+            <div class="fitness-timeline-item">
               <div class="fitness-tl-dot"></div>
               <div class="fitness-tl-content">
                 <div class="fitness-tl-day">MONDAY</div>
                 <div class="fitness-tl-activity">6km Steep Incline Run</div>
-                <div class="fitness-tl-meta">Completed &bull; 42 mins</div>
+                <div class="fitness-tl-meta">Mark complete</div>
               </div>
             </div>
-            <div class="fitness-timeline-item completed">
+            <div class="fitness-timeline-item">
               <div class="fitness-tl-dot"></div>
               <div class="fitness-tl-content">
                 <div class="fitness-tl-day">WEDNESDAY</div>
                 <div class="fitness-tl-activity">Weight Training: Legs &amp; Core</div>
-                <div class="fitness-tl-meta">Completed &bull; 60 mins</div>
+                <div class="fitness-tl-meta">Mark complete</div>
               </div>
             </div>
-            <div class="fitness-timeline-item upcoming">
+            <div class="fitness-timeline-item">
               <div class="fitness-tl-dot"></div>
               <div class="fitness-tl-content">
-                <div class="fitness-tl-day">FRIDAY (UPCOMING)</div>
+                <div class="fitness-tl-day">FRIDAY</div>
                 <div class="fitness-tl-activity">Interval Training (HIIT)</div>
                 <div class="fitness-tl-meta">Scheduled &bull; 45 mins</div>
               </div>
             </div>
-            <div class="fitness-timeline-item upcoming">
+            <div class="fitness-timeline-item">
               <div class="fitness-tl-dot"></div>
               <div class="fitness-tl-content">
-                <div class="fitness-tl-day">SUNDAY (UPCOMING)</div>
+                <div class="fitness-tl-day">SUNDAY</div>
                 <div class="fitness-tl-activity">Long Walk with Loaded Pack</div>
                 <div class="fitness-tl-meta">Scheduled &bull; 120 mins</div>
               </div>
             </div>
           </div>
           <button class="btn-outline-green fitness-plan-btn" id="generatePlanBtn"
-            aria-label="Generate personalized training plan">
-            Generate Personalized Plan
+            aria-label="Download weekly training plan">
+            Download weekly plan
           </button>
         </div>
       </div>
@@ -889,7 +843,7 @@
   <section class="section alpine-section" id="alpine-safety" aria-label="Alpine safety and medical guide">
     <div class="container">
       <div class="section-tag center">Alpine Safety First</div>
-      <h2 class="section-title center">Your Medical Shield</h2>
+      <h2 class="section-title center">Health and altitude preparation</h2>
       <p class="section-subtitle center" style="margin:16px auto 56px;">Essential health knowledge and kit checklist for
         high-altitude trekking.</p>
       <div class="alpine-cards-grid">
@@ -902,7 +856,7 @@
                 d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
             </svg>
           </div>
-          <h3 class="alpine-card-title">Essential Medicines</h3>
+          <h3 class="alpine-card-title">Before you leave</h3>
           <ul class="alpine-checklist" role="list" aria-label="Essential medicines checklist">
             <li class="alpine-check-item">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -910,7 +864,7 @@
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                 <polyline points="22 4 12 14.01 9 11.01" />
               </svg>
-              Diamox (Altitude Sickness)
+              Discuss altitude risks with a clinician
             </li>
             <li class="alpine-check-item">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -918,7 +872,7 @@
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                 <polyline points="22 4 12 14.01 9 11.01" />
               </svg>
-              Crocin/Dolo (Fever &amp; Pain)
+              Pack your prescribed medication
             </li>
             <li class="alpine-check-item">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -926,7 +880,7 @@
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                 <polyline points="22 4 12 14.01 9 11.01" />
               </svg>
-              Digene (Digestion)
+              Review your emergency plan
             </li>
           </ul>
         </div>
@@ -983,7 +937,7 @@
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                 <polyline points="22 4 12 14.01 9 11.01" />
               </svg>
-              Understanding AMS Symptoms
+              Learn the signs of altitude illness
             </li>
             <li class="alpine-check-item">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -991,7 +945,7 @@
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                 <polyline points="22 4 12 14.01 9 11.01" />
               </svg>
-              Hydration vs Oxygen Levels
+              Avoid ascending with symptoms
             </li>
             <li class="alpine-check-item">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -999,7 +953,7 @@
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                 <polyline points="22 4 12 14.01 9 11.01" />
               </svg>
-              Acclimatization Best Practices
+              <a href="https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html">Read CDC altitude guidance ↗</a>
             </li>
           </ul>
         </div>
@@ -1162,7 +1116,7 @@
             </div>
             <div class="timeline-label">T-1 DAY</div>
             <div class="timeline-heading">Bag Weigh-in</div>
-            <p class="timeline-desc">Keep it under 12kg. Download offline GPX maps to your device.</p>
+            <p class="timeline-desc">Check your pack weight and save a separate offline navigation map.</p>
           </div>
 
           <div class="timeline-stage timeline-stage--active reveal reveal-delay-3" id="stage4" role="listitem"
@@ -1245,22 +1199,20 @@
           <h3 class="prep-block-title" id="waterTitle">Water Planner</h3>
           <div class="water-card reveal">
             <div class="water-field">
-              <label class="water-label" for="waterDistance">EST. DISTANCE (KM)</label>
-              <input type="range" class="water-slider" id="waterDistance" min="2" max="30" value="14"
-                aria-label="Estimated distance in kilometers" />
-              <div class="water-slider-val" id="waterDistanceVal">14 km</div>
+              <label class="water-label" for="waterHours">HOURS BETWEEN REFILLS</label>
+              <input type="range" class="water-slider" id="waterHours" min="0.5" max="12" value="4" step="0.5" />
+              <div class="water-slider-val" id="waterHoursVal">4 hours</div>
             </div>
             <div class="water-field">
-              <label class="water-label" for="waterTemp">TEMPERATURE (°C)</label>
-              <input type="range" class="water-slider" id="waterTemp" min="-5" max="40" value="18"
-                aria-label="Temperature in Celsius" />
-              <div class="water-slider-val" id="waterTempVal">18°C</div>
+              <label class="water-label" for="waterRate">YOUR ESTIMATED USE (ML/HOUR)</label>
+              <input type="range" class="water-slider" id="waterRate" min="100" max="1500" value="500" step="50" />
+              <div class="water-slider-val" id="waterRateVal">500 ml per hour</div>
             </div>
             <div class="water-result">
-              <div class="water-result-label">REQUIRED DAILY HYDRATION</div>
-              <div class="water-result-value" id="waterResult" aria-live="polite">3.5 Liters</div>
+              <div class="water-result-label">WATER FOR THIS STRETCH</div>
+              <div class="water-result-value" id="waterResult" aria-live="polite">2 L</div>
             </div>
-            <p class="water-tip" id="waterTip">Tip: Sip small amounts frequently rather than drinking a lot at once.</p>
+            <p class="water-tip" id="waterTip">Use your own hourly estimate. Confirm refill points and plan extra capacity for delays.</p>
           </div>
         </div>
 
@@ -1287,14 +1239,13 @@
   </section>
 
   <!-- ===== AI TREK PLANNER ===== -->
-  <section class="section ai-section" id="ai-planner" aria-label="AI Trek Planner">
+  <section class="section ai-section" id="ai-planner" aria-label="Trek planner">
     <div class="container">
       <div class="ai-layout">
         <div class="ai-form-card">
           <div class="ai-form-header">
             <h2 class="ai-form-title">Find Your Perfect Trek</h2>
-            <p class="ai-form-sub">Tell us your intention, and our AI will map out a journey that aligns with your
-              spirit and fitness.</p>
+            <p class="ai-form-sub">Choose a difficulty and trip length. Refine the results with your preferred season and region.</p>
           </div>
           <div class="ai-stepper">
             <div class="ai-step-progress">
@@ -1326,7 +1277,7 @@
                     <option>Easy</option>
                     <option>Moderate</option>
                     <option>Difficult</option>
-                    <option>Very Difficult</option>
+                    <option>Hard</option><option>Extreme</option>
                   </select>
                 </div>
               </div>
@@ -1388,14 +1339,7 @@
                 <div class="input-group">
                   <label class="input-label" for="aiState">STATE / REGION</label>
                   <select class="ai-select" id="aiState" name="state">
-                    <option>Any Region</option>
-                    <option>Uttarakhand</option>
-                    <option>Himachal Pradesh</option>
-                    <option>Kashmir</option>
-                    <option>Ladakh</option>
-                    <option>Sikkim</option>
-                    <option>Maharashtra</option>
-                    <option>Kerala</option>
+                    <option value="">Any Region</option>
                   </select>
                 </div>
               </div>
@@ -1411,7 +1355,7 @@
               <circle cx="12" cy="12" r="3" />
               <path d="M12 2a10 10 0 1 0 10 10" />
             </svg>
-            Generate My Trek
+            Find matching trails
           </button>
         </div>
 
@@ -1425,88 +1369,22 @@
               </svg>
             </div>
             <div>
-              <div class="ai-name">AI Companion</div>
-              <div class="ai-status" id="aiStatus">Ready to assist</div>
+              <div class="ai-name">Trail matches</div>
+              <div class="ai-status" id="aiStatus">Choose your preferences</div>
             </div>
           </div>
-          <div class="ai-result-body" id="aiResultBody">
-            <p class="ai-result-text">
-              "Based on your preferences, I suggest the <strong>Valley of Flowers National Park</strong> — a UNESCO
-              World Heritage site bursting with 300+ species of wildflowers at 3,600m. Gentle slopes, magical monsoon
-              light, and zero crowds on the inner trail."
-            </p>
-            <div class="ai-tags">
-              <span class="ai-tag">Uttarakhand</span>
-              <span class="ai-tag">6 Days</span>
-              <span class="ai-tag">Easy–Moderate</span>
-            </div>
-            <div class="ai-action-row">
-              <button class="ai-action-btn" type="button">Save</button>
-              <button class="ai-action-btn" type="button">Share</button>
-              <button class="ai-action-btn" type="button">Compare</button>
-            </div>
+          <div class="ai-result-body" id="aiResultBody" aria-live="polite">
+            <p class="ai-result-text">Compare up to three trails that match your region, difficulty, duration and season. We rank them by estimated cost and daily distance.</p>
           </div>
           <div class="ai-loading-bar">
             <div class="ai-loading-progress" id="aiLoadingBar"></div>
           </div>
-          <button class="btn-ai-view" id="viewTrekBtn" aria-label="View AI recommended trek">View This Trek
-            &#8594;</button>
+
         </div>
       </div>
 
       <!-- Feature 1: AI TrekVision in AI Planner Section -->
       <div id="homeTrekVisionContainer" style="margin-top: 36px;"></div>
-    </div>
-  </section>
-
-  <!-- ===== PREMIUM FEATURES ===== -->
-  <section class="section features-showcase-section" aria-label="Premium trek features">
-    <div class="container">
-      <div class="section-tag center">Premium Tools</div>
-      <h2 class="section-title center">Everything you need before the first step</h2>
-      <div class="feature-showcase-grid">
-        <div class="feature-showcase-card">
-          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 12h18" />
-              <path d="M12 3v18" />
-            </svg></div>
-          <h3>Live Weather</h3>
-          <p>Track changing mountain conditions and trail safety in real time.</p>
-        </div>
-        <div class="feature-showcase-card">
-          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M8 2v4" />
-              <path d="M16 2v4" />
-              <rect x="3" y="4" width="18" height="18" rx="2" />
-              <path d="M3 10h18" />
-            </svg></div>
-          <h3>Season Calendar</h3>
-          <p>Know when each region is at its best, from snowline to monsoon.</p>
-        </div>
-        <div class="feature-showcase-card">
-          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 12h14" />
-              <path d="M12 5v14" />
-              <path d="M5 5l7 7 7-7" />
-            </svg></div>
-          <h3>Trek Comparison</h3>
-          <p>Compare altitude, distance, difficulty, and cost side by side.</p>
-        </div>
-        <div class="feature-showcase-card">
-          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 20h16" />
-              <path d="M7 20V8" />
-              <path d="M12 20V4" />
-              <path d="M17 20v-6" />
-            </svg></div>
-          <h3>Fitness Score</h3>
-          <p>See whether a route fits your current stamina and recovery window.</p>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -1516,92 +1394,92 @@
       <div class="section-tag center">Curated Collections</div>
       <h2 class="section-title center">Trek by Experience</h2>
       <div class="categories-grid">
-        <a href="#" class="category-card" id="catWeekend" aria-label="Weekend Treks">
+        <a href="#explore-all" class="category-card" id="catWeekend" aria-label="Weekend Treks">
           <div class="cat-img-wrap">
-            <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&q=80"
+            <img src="Nature.jpg"
               alt="Weekend mountain trek" class="cat-img" loading="lazy" />
             <div class="cat-overlay"></div>
           </div>
           <div class="cat-content">
-            <span class="cat-count">245 treks</span>
+            <span class="cat-count">Explore ↗</span>
             <h3 class="cat-name">Weekend Treks</h3>
           </div>
         </a>
-        <a href="#" class="category-card cat-tall" id="catSnow" aria-label="Snow Treks">
+        <a href="#explore-all" class="category-card cat-tall" id="catSnow" aria-label="Snow Treks">
           <div class="cat-img-wrap">
-            <img src="https://images.unsplash.com/photo-1551632811-561732d1e306?w=400&q=80" alt="Snow mountains"
+            <img src="trek_pin_parvati_1784286774167.png" alt="Snow mountains"
               class="cat-img" loading="lazy" />
             <div class="cat-overlay"></div>
           </div>
           <div class="cat-content">
-            <span class="cat-count">132 treks</span>
+            <span class="cat-count">Explore ↗</span>
             <h3 class="cat-name">Snow Treks</h3>
           </div>
         </a>
-        <a href="#" class="category-card" id="catMonsoon" aria-label="Monsoon Treks">
+        <a href="#explore-all" class="category-card" id="catMonsoon" aria-label="Monsoon Treks">
           <div class="cat-img-wrap">
-            <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400&q=80"
+            <img src="trek_valley_flowers_1784286752079.png"
               alt="Monsoon green valley" class="cat-img" loading="lazy" />
             <div class="cat-overlay"></div>
           </div>
           <div class="cat-content">
-            <span class="cat-count">198 treks</span>
+            <span class="cat-count">Explore ↗</span>
             <h3 class="cat-name">Monsoon Treks</h3>
           </div>
         </a>
-        <a href="#" class="category-card cat-wide" id="catHighAlt" aria-label="High Altitude Treks">
+        <a href="#explore-all" class="category-card cat-wide" id="catHighAlt" aria-label="High Altitude Treks">
           <div class="cat-img-wrap">
-            <img src="https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=600&q=80"
+            <img src="trek_roopkund_1784286741949.png"
               alt="High altitude Himalayan peak" class="cat-img" loading="lazy" />
             <div class="cat-overlay"></div>
           </div>
           <div class="cat-content">
-            <span class="cat-count">89 treks</span>
+            <span class="cat-count">Explore ↗</span>
             <h3 class="cat-name">High Altitude</h3>
           </div>
         </a>
-        <a href="#" class="category-card" id="catForest" aria-label="Forest Treks">
+        <a href="#explore-all" class="category-card" id="catForest" aria-label="Forest Treks">
           <div class="cat-img-wrap">
-            <img src="https://images.unsplash.com/photo-1448375240586-882707db888b?w=400&q=80" alt="Dense forest trail"
+            <img src="why_trekindia_1784286784839.png" alt="Dense forest trail"
               class="cat-img" loading="lazy" />
             <div class="cat-overlay"></div>
           </div>
           <div class="cat-content">
-            <span class="cat-count">167 treks</span>
+            <span class="cat-count">Explore ↗</span>
             <h3 class="cat-name">Forest Treks</h3>
           </div>
         </a>
-        <a href="#" class="category-card" id="catHidden" aria-label="Hidden Gems">
+        <a href="#explore-all" class="category-card" id="catHidden" aria-label="Top-rated short trails">
           <div class="cat-img-wrap">
-            <img src="https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=400&q=80"
+            <img src="community_gallery_1_1784286796919.png"
               alt="Hidden mountain trail" class="cat-img" loading="lazy" />
             <div class="cat-overlay"></div>
           </div>
           <div class="cat-content">
-            <span class="cat-count">78 treks</span>
-            <h3 class="cat-name">Hidden Gems</h3>
+            <span class="cat-count">Explore ↗</span>
+            <h3 class="cat-name">Top-rated short trails</h3>
           </div>
         </a>
-        <a href="#" class="category-card cat-wide" id="catBeginner" aria-label="Beginner Friendly">
+        <a href="#explore-all" class="category-card cat-wide" id="catBeginner" aria-label="Beginner Friendly">
           <div class="cat-img-wrap">
-            <img src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=600&q=80"
+            <img src="Nature.jpg"
               alt="Beginner trekking trail" class="cat-img" loading="lazy" />
             <div class="cat-overlay"></div>
           </div>
           <div class="cat-content">
-            <span class="cat-count">312 treks</span>
+            <span class="cat-count">Explore ↗</span>
             <h3 class="cat-name">Beginner Friendly</h3>
           </div>
         </a>
-        <a href="#" class="category-card" id="catDesert" aria-label="Desert Treks">
+        <a href="#explore-all" class="category-card" id="catDesert" aria-label="Rajasthan treks">
           <div class="cat-img-wrap">
-            <img src="https://images.unsplash.com/photo-1509316785289-025f5b846b35?w=400&q=80" alt="Ladakh desert"
+            <img src="trek_pin_parvati_1784286774167.png" alt="Ladakh desert"
               class="cat-img" loading="lazy" />
             <div class="cat-overlay"></div>
           </div>
           <div class="cat-content">
-            <span class="cat-count">43 treks</span>
-            <h3 class="cat-name">Desert Treks</h3>
+            <span class="cat-count">Explore ↗</span>
+            <h3 class="cat-name">Rajasthan treks</h3>
           </div>
         </a>
       </div>
@@ -1613,7 +1491,7 @@
     <div class="container">
       <div class="section-tag center">Gallery of Stillness</div>
       <h2 class="section-title center">Captured Moments</h2>
-      <p class="section-subtitle center">Stories from 25,000+ trekkers who found themselves on India's trails.</p>
+      <p class="section-subtitle center">Scenes from the mountains, from the first climb to the last light.</p>
 
       <div class="masonry-grid">
         <div class="masonry-col">
@@ -1641,7 +1519,7 @@
             <div class="quote-author">— Aum Sharma, Guide</div>
           </div>
           <div class="gallery-card">
-            <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400&q=80" alt="Morning mist"
+            <img src="trek_valley_flowers_1784286752079.png" alt="Morning mist"
               class="gallery-img" loading="lazy" />
             <div class="gallery-caption">
               <span class="gallery-tag">Dawn Light</span>
@@ -1661,219 +1539,19 @@
         </div>
       </div>
 
-      <div class="testimonials-row">
-        <div class="testimonial-card" id="testimonial1">
-          <div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-          <p class="testimonial-text">"TrekIndia changed how I plan treks. The AI planner suggested Roopkund when I had
-            no idea where to start. Life-changing trip."</p>
-          <div class="testimonial-author">
-            <div class="author-avatar" style="background: linear-gradient(135deg, #556B2F, #9CAF88);">P</div>
-            <div>
-              <strong>Priya Mehta</strong>
-              <span>Mumbai &middot; 12 treks completed</span>
-            </div>
-          </div>
-        </div>
-        <div class="testimonial-card" id="testimonial2">
-          <div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-          <p class="testimonial-text">"The company comparison feature saved me Rs.8000 and found me a better guide. The
-            offline maps worked flawlessly in Ladakh without signal."</p>
-          <div class="testimonial-author">
-            <div class="author-avatar" style="background: linear-gradient(135deg, #708238, #556B2F);">R</div>
-            <div>
-              <strong>Rahul Sharma</strong>
-              <span>Delhi &middot; 8 treks completed</span>
-            </div>
-          </div>
-        </div>
-        <div class="testimonial-card" id="testimonial3">
-          <div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-          <p class="testimonial-text">"The community here is incredible. Met my trekking group through TrekIndia. We've
-            now done 5 treks together across Himachal."</p>
-          <div class="testimonial-author">
-            <div class="author-avatar" style="background: linear-gradient(135deg, #9CAF88, #708238);">A</div>
-            <div>
-              <strong>Ananya Krishnan</strong>
-              <span>Bangalore &middot; 19 treks completed</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div class="center"><a class="btn-primary" href="/community">Visit the community</a></div>
     </div>
   </section>
 
   <!-- ===== TRUSTED COMPANIES ===== -->
   <section class="section companies-section" id="companies" aria-label="Trusted trekking companies">
     <div class="container">
-      <div class="section-tag center">Verified Partners</div>
-      <h2 class="section-title center">Trusted Trek Companies</h2>
-      <p class="section-subtitle center">Every company on TrekIndia is verified for safety, sustainability, and trekker
-        experience.</p>
-      <div class="companies-grid">
-        <div class="company-card" id="companyCard1">
-          <div class="company-card-top">
-            <div class="company-logo-wrap">
-              <div class="company-logo-placeholder"
-                style="background: linear-gradient(135deg, rgba(85,107,47,0.12), rgba(156,175,136,0.12));">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#556B2F" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 20L9 8l4 6 3-4 5 10" />
-                </svg>
-              </div>
-            </div>
-            <span class="verified-pill">Verified</span>
-          </div>
-          <h4 class="company-name">Trek The Himalayas</h4>
-          <div class="company-rating">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="none">
-              <polygon
-                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-            4.9 &middot; 284 treks
-          </div>
-          <div class="company-metrics">
-            <div><span>Safety</span><strong>9.4/10</strong></div>
-            <div><span>Response</span><strong>15 min</strong></div>
-            <div><span>Experience</span><strong>12 yrs</strong></div>
-            <div><span>Starting</span><strong>₹7,800</strong></div>
-          </div>
-          <div class="company-actions">
-            <button class="btn-company-explore" aria-label="Compare Trek The Himalayas">Compare</button>
-            <button class="btn-company-explore" aria-label="Explore Trek The Himalayas">Explore</button>
-          </div>
-        </div>
-        <div class="company-card" id="companyCard2">
-          <div class="company-card-top">
-            <div class="company-logo-wrap">
-              <div class="company-logo-placeholder"
-                style="background: linear-gradient(135deg, rgba(112,130,56,0.12), rgba(85,107,47,0.12));">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#708238" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M12 2a10 10 0 0 0 0 20" />
-                </svg>
-              </div>
-            </div>
-            <span class="verified-pill">Verified</span>
-          </div>
-          <h4 class="company-name">Indiahikes</h4>
-          <div class="company-rating">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="none">
-              <polygon
-                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-            4.8 &middot; 512 treks
-          </div>
-          <div class="company-metrics">
-            <div><span>Safety</span><strong>9.7/10</strong></div>
-            <div><span>Response</span><strong>12 min</strong></div>
-            <div><span>Experience</span><strong>18 yrs</strong></div>
-            <div><span>Starting</span><strong>₹9,200</strong></div>
-          </div>
-          <div class="company-actions">
-            <button class="btn-company-explore" aria-label="Compare Indiahikes">Compare</button>
-            <button class="btn-company-explore" aria-label="Explore Indiahikes">Explore</button>
-          </div>
-        </div>
-        <div class="company-card" id="companyCard3">
-          <div class="company-card-top">
-            <div class="company-logo-wrap">
-              <div class="company-logo-placeholder"
-                style="background: linear-gradient(135deg, rgba(156,175,136,0.12), rgba(85,107,47,0.12));">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#9CAF88" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                </svg>
-              </div>
-            </div>
-            <span class="verified-pill">Verified</span>
-          </div>
-          <h4 class="company-name">Bikat Adventures</h4>
-          <div class="company-rating">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="none">
-              <polygon
-                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-            4.7 &middot; 178 treks
-          </div>
-          <div class="company-metrics">
-            <div><span>Safety</span><strong>9.2/10</strong></div>
-            <div><span>Response</span><strong>18 min</strong></div>
-            <div><span>Experience</span><strong>10 yrs</strong></div>
-            <div><span>Starting</span><strong>₹6,400</strong></div>
-          </div>
-          <div class="company-actions">
-            <button class="btn-company-explore" aria-label="Compare Bikat Adventures">Compare</button>
-            <button class="btn-company-explore" aria-label="Explore Bikat Adventures">Explore</button>
-          </div>
-        </div>
-        <div class="company-card" id="companyCard4">
-          <div class="company-logo-wrap">
-            <div class="company-logo-placeholder"
-              style="background: linear-gradient(135deg, rgba(85,107,47,0.12), rgba(112,130,56,0.12));">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#556B2F" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                <polyline points="2 17 12 22 22 17" />
-                <polyline points="2 12 12 17 22 12" />
-              </svg>
-            </div>
-          </div>
-          <h4 class="company-name">Thrillophilia</h4>
-          <div class="company-rating">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="none">
-              <polygon
-                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-            4.6 &middot; 390 treks
-          </div>
-          <button class="btn-company-explore" aria-label="Explore Thrillophilia">Explore &#8594;</button>
-        </div>
-        <div class="company-card" id="companyCard5">
-          <div class="company-logo-wrap">
-            <div class="company-logo-placeholder"
-              style="background: linear-gradient(135deg, rgba(112,130,56,0.12), rgba(156,175,136,0.12));">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#708238" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
-              </svg>
-            </div>
-          </div>
-          <h4 class="company-name">Wanderlust India</h4>
-          <div class="company-rating">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="none">
-              <polygon
-                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-            4.8 &middot; 221 treks
-          </div>
-          <button class="btn-company-explore" aria-label="Explore Wanderlust India">Explore &#8594;</button>
-        </div>
-        <div class="company-card" id="companyCard6">
-          <div class="company-logo-wrap">
-            <div class="company-logo-placeholder"
-              style="background: linear-gradient(135deg, rgba(156,175,136,0.12), rgba(112,130,56,0.12));">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#9CAF88" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                <polyline points="9 22 9 12 15 12 15 22" />
-              </svg>
-            </div>
-          </div>
-          <h4 class="company-name">Snow Leopard Adventures</h4>
-          <div class="company-rating">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="#F59E0B" stroke="none">
-              <polygon
-                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-            4.9 &middot; 145 treks
-          </div>
-          <button class="btn-company-explore" aria-label="Explore Snow Leopard Adventures">Explore &#8594;</button>
-        </div>
-      </div>
-      <div class="center-btn">
-        <a href="#" class="btn-outline-green" id="viewAllCompaniesBtn">View All 100+ Companies</a>
-      </div>
+      <div class="section-tag center">Operator directory</div>
+      <h2 class="section-title center">Trekking companies</h2>
+      <p class="section-subtitle center">Compare listed routes and visit each operator for dates, availability and prices.</p>
+      <input type="search" id="companySearch" aria-label="Search companies" class="explore-search-input" placeholder="Search companies" />
+      <div class="companies-grid" id="companyList" aria-live="polite"></div>
+      <button type="button" class="btn-outline-green" id="viewAllCompaniesBtn" hidden>Show more operators</button>
     </div>
   </section>
 
@@ -1881,10 +1559,10 @@
   <section class="section journal-section" id="journal" aria-label="Trek journal">
     <div class="container">
       <div class="section-tag center">Trail Dispatches</div>
-      <h2 class="section-title center">Latest Trek Journal</h2>
+      <h2 class="section-title center">Trail guides and ideas</h2>
       <p class="section-subtitle center">Expert insights, trail reports, and stories from the edge of civilization.</p>
       <div class="journal-grid">
-        <article class="journal-card journal-card-featured" id="journalCard1">
+        <a class="journal-card journal-card-featured" id="journalCard1" href="https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html">
           <div class="journal-img-wrap">
             <img src="community_gallery_1_1784286796919.png" alt="Trekkers at base camp at dusk" class="journal-img"
               loading="lazy" />
@@ -1892,63 +1570,38 @@
             <span class="journal-category">Expedition Report</span>
           </div>
           <div class="journal-body">
-            <div class="journal-meta">
-              <span class="journal-read-time">8 min read</span>
-              <span class="journal-dot">&middot;</span>
-              <span class="journal-date">Jun 28, 2025</span>
+
+            <h3 class="journal-title">High-altitude travel and altitude illness ↗</h3>
+            <p class="journal-excerpt">Read the CDC guide to altitude illness, risk factors and prevention.</p>
             </div>
-            <h3 class="journal-title">What Nobody Tells You About Trekking Above 5000m</h3>
-            <p class="journal-excerpt">Acclimatization, mental resilience, and the quiet joy of being completely offline
-              — a candid report from the Pin Parvati crossing.</p>
-            <div class="journal-author">
-              <div class="author-avatar sm" style="background: linear-gradient(135deg, #556B2F, #9CAF88);">A</div>
-              <span>Arjun Nair &middot; Expert Guide</span>
-            </div>
-          </div>
-        </article>
-        <article class="journal-card" id="journalCard2">
+        </a>
+        <a class="journal-card" id="journalCard2" href="#packing">
           <div class="journal-img-wrap">
-            <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500&q=80"
+            <img src="trek_roopkund_1784286741949.png"
               alt="Snowy mountain at dawn" class="journal-img" loading="lazy" />
             <div class="journal-img-overlay"></div>
             <span class="journal-category">Gear Guide</span>
           </div>
           <div class="journal-body">
-            <div class="journal-meta">
-              <span class="journal-read-time">5 min read</span>
-              <span class="journal-dot">&middot;</span>
-              <span class="journal-date">Jun 15, 2025</span>
-            </div>
-            <h3 class="journal-title">The Only Packing List You Need for Himalayan Treks</h3>
+
+            <h3 class="journal-title">Build your packing list</h3>
             <p class="journal-excerpt">Light enough to move fast, complete enough to stay safe.</p>
-            <div class="journal-author">
-              <div class="author-avatar sm" style="background: linear-gradient(135deg, #708238, #556B2F);">S</div>
-              <span>Sana Kapoor</span>
             </div>
-          </div>
-        </article>
-        <article class="journal-card" id="journalCard3">
+        </a>
+        <a class="journal-card" id="journalCard3" href="#explore-all">
           <div class="journal-img-wrap">
-            <img src="https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=500&q=80" alt="Forest light"
+            <img src="why_trekindia_1784286784839.png" alt="Forest light"
               class="journal-img" loading="lazy" />
             <div class="journal-img-overlay"></div>
-            <span class="journal-category">Hidden Gems</span>
+            <span class="journal-category">Top-rated short trails</span>
           </div>
           <div class="journal-body">
-            <div class="journal-meta">
-              <span class="journal-read-time">6 min read</span>
-              <span class="journal-dot">&middot;</span>
-              <span class="journal-date">May 30, 2025</span>
-            </div>
-            <h3 class="journal-title">5 Uttarakhand Treks That Still Feel Like Secrets</h3>
+
+            <h3 class="journal-title">Discover Uttarakhand’s trails</h3>
             <p class="journal-excerpt">Far from the crowd. Deep in the wild. These trails are worth every extra
               kilometer.</p>
-            <div class="journal-author">
-              <div class="author-avatar sm" style="background: linear-gradient(135deg, #9CAF88, #708238);">V</div>
-              <span>Vikram Tiwari</span>
             </div>
-          </div>
-        </article>
+        </a>
       </div>
     </div>
   </section>
@@ -1966,24 +1619,15 @@
             </svg>
           </div>
           <h2 class="newsletter-title">Never Miss Trek Season</h2>
-          <p class="newsletter-sub">Join 25,000+ trekkers getting curated trail updates, permit windows, and AI-powered
-            recommendations every week.</p>
-          <form class="newsletter-form" id="newsletterForm" novalidate aria-label="Newsletter signup form">
+          <p class="newsletter-sub">Sign up for future trail updates and seasonal guides.</p>
+          <form class="newsletter-form" id="newsletterForm" aria-label="Newsletter signup form">
             <div class="newsletter-input-wrap">
               <input type="email" class="newsletter-input" id="newsletterEmail" placeholder="your@email.com"
                 aria-label="Email address" required />
-              <button type="submit" class="btn-newsletter" id="newsletterSubmitBtn" aria-label="Join community">Join
-                Community</button>
+              <button type="submit" class="btn-newsletter" id="newsletterSubmitBtn" aria-label="Subscribe">Subscribe</button>
             </div>
           </form>
-          <p class="newsletter-note">No spam, ever. Unsubscribe anytime.</p>
-          <div class="newsletter-stats">
-            <span>&#127956; 5000+ Treks</span>
-            <span>&middot;</span>
-            <span>&#128205; 28 States</span>
-            <span>&middot;</span>
-            <span>&#128101; 25K+ Trekkers</span>
-          </div>
+          <p class="newsletter-note" id="newsletterStatus" role="status">We’ll store your email for trail updates.</p>
         </div>
       </div>
     </div>
@@ -1994,7 +1638,7 @@
     <div class="container">
       <div class="footer-top">
         <div class="footer-brand">
-          <a href="#" class="trekindia-brand show-mobile-text" aria-label="TrekIndia home" style="margin-bottom: 16px;">
+          <a href="#home" class="trekindia-brand show-mobile-text" aria-label="TrekIndia home" style="margin-bottom: 16px;">
             <div class="brand-icon-wrap">
               <img src="whitebg_logo_processed.png" alt="TrekIndia Logo" class="brand-icon-img light-icon" />
               <img src="darkbg_logo_processed.png" alt="TrekIndia Logo" class="brand-icon-img dark-icon" />
@@ -2005,88 +1649,45 @@
           </a>
           <p class="footer-brand-desc">India's premium trekking discovery platform. Explore, compare, and plan
             adventures across 28 states.</p>
-          <div class="footer-socials">
-            <a href="#" class="social-btn" aria-label="TrekIndia on Instagram" id="instagramLink">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-              </svg>
-            </a>
-            <a href="#" class="social-btn" aria-label="TrekIndia on Twitter" id="twitterLink">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path
-                  d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />
-              </svg>
-            </a>
-            <a href="#" class="social-btn" aria-label="TrekIndia on YouTube" id="youtubeLink">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path
-                  d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58A2.78 2.78 0 0 0 3.41 19.6C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z" />
-                <polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" />
-              </svg>
-            </a>
-          </div>
         </div>
         <div class="footer-nav-cols">
-          <div class="footer-col">
-            <h4 class="footer-col-title">Discover</h4>
-            <ul class="footer-links">
-              <li><a href="#" class="footer-link">All Treks</a></li>
-              <li><a href="#" class="footer-link">By State</a></li>
-              <li><a href="#" class="footer-link">By Difficulty</a></li>
-              <li><a href="#" class="footer-link">By Season</a></li>
-              <li><a href="#" class="footer-link">Hidden Gems</a></li>
-            </ul>
-          </div>
-          <div class="footer-col">
-            <h4 class="footer-col-title">Platform</h4>
-            <ul class="footer-links">
-              <li><a href="#" class="footer-link">AI Planner</a></li>
-              <li><a href="#" class="footer-link">Companies</a></li>
-              <li><a href="#" class="footer-link">Community</a></li>
-              <li><a href="#" class="footer-link">GPX Maps</a></li>
-              <li><a href="#" class="footer-link">Weather</a></li>
-            </ul>
-          </div>
-          <div class="footer-col">
-            <h4 class="footer-col-title">Journal</h4>
-            <ul class="footer-links">
-              <li><a href="#" class="footer-link">Trail Guides</a></li>
-              <li><a href="#" class="footer-link">Gear Reviews</a></li>
-              <li><a href="#" class="footer-link">Safety Tips</a></li>
-              <li><a href="#" class="footer-link">Permit Info</a></li>
-              <li><a href="#" class="footer-link">Stories</a></li>
-            </ul>
-          </div>
-          <div class="footer-col">
-            <h4 class="footer-col-title">Company</h4>
-            <ul class="footer-links">
-              <li><a href="#" class="footer-link">About Us</a></li>
-              <li><a href="#" class="footer-link">Careers</a></li>
-              <li><a href="#" class="footer-link">Press</a></li>
-              <li><a href="#" class="footer-link">Contact</a></li>
-              <li><a href="#" class="footer-link">List Treks</a></li>
-            </ul>
-          </div>
+          <div class="footer-col"><h4 class="footer-col-title">Discover</h4><ul class="footer-links">
+            <li><a href="#explore-all" class="footer-link">All trails</a></li>
+            <li><a href="#states" class="footer-link">Map</a></li>
+            <li><a href="#categories" class="footer-link">By experience</a></li>
+            <li><a href="#companies" class="footer-link">Companies</a></li>
+          </ul></div>
+          <div class="footer-col"><h4 class="footer-col-title">Plan</h4><ul class="footer-links">
+            <li><a href="#ai-planner" class="footer-link">Trek planner</a></li>
+            <li><a href="#packing" class="footer-link">Packing</a></li>
+            <li><a href="#fitness" class="footer-link">Training</a></li>
+            <li><a href="#gear-shop" class="footer-link">Gear</a></li>
+          </ul></div>
+          <div class="footer-col"><h4 class="footer-col-title">Learn</h4><ul class="footer-links">
+            <li><a href="#journal" class="footer-link">Trail journal</a></li>
+            <li><a href="#alpine-safety" class="footer-link">Safety</a></li>
+            <li><a href="#nutrition" class="footer-link">Nutrition</a></li>
+            <li><a href="#about" class="footer-link">About</a></li>
+          </ul></div>
+          <div class="footer-col"><h4 class="footer-col-title">Connect</h4><ul class="footer-links">
+            <li><a href="/community" class="footer-link">Community</a></li>
+            <li><a href="/messages" class="footer-link">Messages</a></li>
+            <li><a href="/profile" class="footer-link">My profile</a></li>
+            <li><a href="#newsletter" class="footer-link">Updates</a></li>
+          </ul></div>
         </div>
       </div>
       <div class="footer-bottom">
-        <p class="footer-copy">&copy; 2025 TrekIndia. Made with &#9829; for India's trails.</p>
+        <p class="footer-copy">&copy; 2026 TrekIndia. Made with &#9829; for India's trails.</p>
         <div class="footer-legal">
-          <a href="#" class="footer-legal-link">Privacy Policy</a>
-          <a href="#" class="footer-legal-link">Terms of Service</a>
-          <a href="#" class="footer-legal-link">Cookie Policy</a>
+          <a href="/info.html" class="footer-legal-link">Privacy &amp; site terms</a>
         </div>
       </div>
     </div>
   </footer>
 
   <!-- Search Modal -->
-  <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="Search" aria-hidden="true">
+  <div class="search-modal" id="searchModal" inert role="dialog" aria-modal="true" aria-label="Search" aria-hidden="true">
     <div class="search-modal-inner">
       <div class="search-input-wrap">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -2095,7 +1696,7 @@
           <path d="m21 21-4.35-4.35" />
         </svg>
         <input type="search" class="search-modal-input" id="searchInput"
-          placeholder="Search treks, states, companies..." aria-label="Search" />
+          placeholder="Search trails, states or districts" aria-label="Search" />
         <button class="search-close-btn" id="searchCloseBtn" aria-label="Close search">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
@@ -2121,9 +1722,8 @@
   <div class="modal-backdrop" id="modalBackdrop"></div>
 
   <!-- Leaflet.js & MarkerCluster JS -->
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/vendor/leaflet.markercluster/leaflet.markercluster.js"></script>
   <!-- TrekIndia Map & API Logic -->
   <script src="trek-api.js"></script>
   <script src="map.js"></script>

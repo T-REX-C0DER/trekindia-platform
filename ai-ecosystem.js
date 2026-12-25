@@ -257,7 +257,7 @@ const AIEcosystem = {
         <div class="ai-header-row">
           <div>
             <h3 class="ai-title">👁️ AI TrekVision</h3>
-            <p class="ai-subtitle">Understand mountain peaks, terrain conditions, flora & fauna in your photos.</p>
+            <p class="ai-subtitle">Compare a landscape photo with the trek reference library.</p>
           </div>
           <span class="ai-badge">Mountain Vision AI</span>
         </div>
@@ -266,7 +266,7 @@ const AIEcosystem = {
           <input type="file" id="visionInput" accept="image/*" style="display:none;" />
           <span class="ai-upload-icon">📸</span>
           <div style="font-weight:700;">Snap or Upload Trail Photo</div>
-          <div style="font-size:0.8rem; color:var(--text-secondary);">Identifies peaks, snow line, terrain & flora</div>
+          <div style="font-size:0.8rem; color:var(--text-secondary);">Look for visually similar destinations</div>
         </div>
 
         <div class="ai-preview-box" id="visionPreviewBox">
@@ -275,10 +275,7 @@ const AIEcosystem = {
         </div>
 
         <div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <label style="font-size:0.85rem; color:var(--text-secondary); display:flex; align-items:center; gap:6px; cursor:pointer;">
-            <input type="checkbox" id="visionConsent" checked />
-            Save analysis metadata to my profile
-          </label>
+
           <button type="button" class="ai-btn-primary" id="visionAnalyzeBtn" disabled>
             Analyze Mountain View
           </button>
@@ -295,7 +292,6 @@ const AIEcosystem = {
     const removeBtn = container.querySelector('#visionRemoveBtn');
     const analyzeBtn = container.querySelector('#visionAnalyzeBtn');
     const resultsBox = container.querySelector('#visionResultsBox');
-    const consentCheck = container.querySelector('#visionConsent');
 
     let currentBase64 = null;
     let currentMime = 'image/jpeg';
@@ -338,8 +334,7 @@ const AIEcosystem = {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             image: currentBase64,
-            mimeType: currentMime,
-            consent_retained: consentCheck.checked
+            mimeType: currentMime
           })
         });
 
@@ -350,25 +345,9 @@ const AIEcosystem = {
         resultsBox.innerHTML = `
           <div style="background:var(--ai-badge-bg); border:1px solid var(--ai-border); border-radius:12px; padding:16px;">
             <div style="font-weight:700; font-size:1.05rem; margin-bottom:6px; color:var(--text-primary);">${escapeHtml(a.summary || 'Mountain Analysis')}</div>
-            <div style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:12px;"><strong>Zone:</strong> ${escapeHtml(a.mountain_range || 'Himalayan Ridge')} • <strong>Confidence:</strong> ${Math.round((a.confidence_score || 0.8) * 100)}%</div>
-
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:0.85rem; margin-bottom:14px;">
-              <div>
-                <strong>🏔️ Identified Features:</strong>
-                <div>${(a.identified_peaks || ['Prominent Mountain Ridge']).map(p => escapeHtml(p)).join(', ')}</div>
-              </div>
-              <div>
-                <strong>🌿 Terrain & Trail:</strong>
-                <div>${escapeHtml(a.terrain?.type || 'Natural trail')} (${escapeHtml(a.terrain?.trail_condition || 'Dry to rocky')})</div>
-              </div>
-              <div>
-                <strong>❄️ Snow & Ice:</strong>
-                <div>${a.snow_and_ice?.presence ? `${a.snow_and_ice.coverage_percentage}% coverage` : 'Clear / No snowpack'}</div>
-              </div>
-              <div>
-                <strong>🛡️ Safety Observation:</strong>
-                <div>${(a.safety_observations || ['Standard trail awareness']).join('; ')}</div>
-              </div>
+            <div style="font-size:0.85rem; color:var(--text-secondary); line-height:1.6; margin-bottom:12px;">
+              ${a.confidence_score != null ? '<strong>Similarity score</strong> ' + Math.round(a.confidence_score * 100) + '% · ' : ''}
+              Location, snow cover and current trail conditions are unverified. Confirm them locally.
             </div>
 
             ${data.suggested_treks?.length ? `
@@ -403,8 +382,8 @@ const AIEcosystem = {
       <div class="ai-card" id="altitudeGuardianCard">
         <div class="ai-header-row">
           <div>
-            <h3 class="ai-title">🛡️ AI Altitude Guardian</h3>
-            <p class="ai-subtitle">Intelligent safety companion: verified AMS elevation rules & medical guidance.</p>
+            <h3 class="ai-title">🛡️ Altitude & safety</h3>
+            <p class="ai-subtitle">General guidance based on the route’s elevation. This tool cannot diagnose illness. <a href="https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html" target="_blank" rel="noopener">CDC altitude guidance ↗</a></p>
           </div>
           <span class="ai-badge" id="altitudeZoneBadge">Checking Altitude...</span>
         </div>
@@ -416,24 +395,24 @@ const AIEcosystem = {
           <div class="alt-seg extreme" id="segExtreme" title="Extreme (>5500m)"></div>
         </div>
         <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-secondary); margin-bottom:12px;">
-          <span>0m</span><span>2500m (AMS risk begins)</span><span>3500m (High risk)</span><span>5500m+</span>
+          <span>0m</span><span>2500m</span><span>3500m</span><span>5500m+</span>
         </div>
 
         <div id="guardianBrief" style="font-size:0.9rem; line-height:1.5; color:var(--text-primary); margin-bottom:14px;">
-          Loading verified altitude assessment...
+          Loading altitude information…
         </div>
 
-        <div style="font-weight:700; font-size:0.85rem; margin-bottom:6px;">Check Your Current Symptoms (if on trail):</div>
+        <div style="font-weight:700; font-size:0.85rem; margin-bottom:6px;">Select symptoms for guidance on this device</div>
         <div class="symptom-tag-grid" id="symptomGrid">
-          <span class="symptom-chip" data-sym="headache">Headache</span>
-          <span class="symptom-chip" data-sym="nausea">Nausea</span>
-          <span class="symptom-chip" data-sym="fatigue">Fatigue</span>
-          <span class="symptom-chip" data-sym="dizziness">Dizziness</span>
-          <span class="symptom-chip" data-sym="breathlessness_at_rest">Breathless at Rest ⚠️</span>
-          <span class="symptom-chip" data-sym="ataxia">Unsteady Walking (Ataxia) 🚨</span>
+          <button type="button" aria-pressed="false" class="symptom-chip" data-sym="headache">Headache</button>
+          <button type="button" aria-pressed="false" class="symptom-chip" data-sym="nausea">Nausea</button>
+          <button type="button" aria-pressed="false" class="symptom-chip" data-sym="fatigue">Fatigue</button>
+          <button type="button" aria-pressed="false" class="symptom-chip" data-sym="dizziness">Dizziness</button>
+          <button type="button" aria-pressed="false" class="symptom-chip" data-sym="breathlessness_at_rest">Breathless at Rest ⚠️</button>
+          <button type="button" aria-pressed="false" class="symptom-chip" data-sym="ataxia">Unsteady Walking (Ataxia) 🚨</button>
         </div>
 
-        <div id="guardianEmergencyBox" style="display:none; margin-top:14px; padding:14px; border-radius:12px; background:var(--ai-danger-bg); border:1px solid var(--ai-danger);"></div>
+        <div id="guardianEmergencyBox" role="alert" style="display:none; margin-top:14px; padding:14px; border-radius:12px; background:var(--ai-danger-bg); border:1px solid var(--ai-danger);"></div>
 
         <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:16px;">
           <div style="font-size:0.82rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; margin-bottom:8px;">Altitude Preparation Rules:</div>
@@ -451,7 +430,7 @@ const AIEcosystem = {
     const segExtreme = container.querySelector('#segExtreme');
     const symptomChips = container.querySelectorAll('.symptom-chip');
 
-    let activeSymptoms = [];
+
 
     async function loadAssessment() {
       try {
@@ -460,8 +439,7 @@ const AIEcosystem = {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             trek_slug: typeof trekSlugOrId === 'string' ? trekSlugOrId : undefined,
-            trek_id: typeof trekSlugOrId === 'number' ? trekSlugOrId : undefined,
-            symptoms: activeSymptoms
+            trek_id: typeof trekSlugOrId === 'number' ? trekSlugOrId : undefined
           })
         });
 
@@ -469,7 +447,7 @@ const AIEcosystem = {
         if (!data.success) throw new Error(data.message || 'Safety assessment failed.');
 
         const s = data.safety_assessment;
-        zoneBadge.textContent = `${s.risk_level} RISK (${data.trek.max_elevation_m}m)`;
+        zoneBadge.textContent = s.altitude_zone + (data.trek.max_elevation_m ? ` · ${data.trek.max_elevation_m} m` : "");
         zoneBadge.className = `ai-badge ${s.risk_level === 'HIGH' || s.risk_level === 'CRITICAL' ? 'danger' : (s.risk_level === 'MODERATE' ? 'warning' : '')}`;
 
         const elev = data.trek.max_elevation_m;
@@ -480,35 +458,21 @@ const AIEcosystem = {
         briefEl.innerHTML = `<p>${escapeHtml(s.ai_explanation)}</p>`;
         rulesList.innerHTML = s.deterministic_rules.map(r => `<li>${escapeHtml(r)}</li>`).join('');
 
-        if (s.emergency_guidance) {
-          emergencyBox.style.display = 'block';
-          const eg = s.emergency_guidance;
-          emergencyBox.innerHTML = `
-            <div style="font-weight:800; color:var(--ai-danger); font-size:0.95rem; display:flex; align-items:center; gap:6px;">
-              🚨 ${escapeHtml(eg.action_required)}
-            </div>
-            <div style="font-size:0.85rem; color:var(--text-primary); margin-top:6px; line-height:1.4;">
-              ${escapeHtml(eg.protocol)}
-            </div>
-          `;
-        } else {
-          emergencyBox.style.display = 'none';
-        }
       } catch (err) {
-        briefEl.innerHTML = `<span style="color:var(--text-secondary);">Safety brief currently unavailable. Standard mountain precautions apply.</span>`;
+        zoneBadge.textContent = 'Elevation unavailable';
+        briefEl.textContent = 'Could not load the route information. Confirm your itinerary with a local guide.';
       }
     }
 
     symptomChips.forEach(chip => {
       chip.addEventListener('click', () => {
-        chip.classList.toggle('selected');
-        const sym = chip.dataset.sym;
-        if (chip.classList.contains('selected')) {
-          activeSymptoms.push(sym);
-        } else {
-          activeSymptoms = activeSymptoms.filter(s => s !== sym);
-        }
-        loadAssessment();
+        chip.setAttribute('aria-pressed', String(chip.classList.toggle('selected')));
+        const selected = Array.from(symptomChips).filter(c => c.classList.contains('selected'));
+        const urgent = selected.some(c => ['breathlessness_at_rest', 'ataxia'].includes(c.dataset.sym));
+        emergencyBox.style.display = selected.length ? 'block' : 'none';
+        emergencyBox.innerHTML = urgent
+          ? '<strong>Seek emergency medical help now. <a href="tel:112">Call 112 in India</a></strong>. At altitude, stop climbing and descend immediately with assistance. Do not leave the person alone.'
+          : 'Stop ascending and seek medical advice. Descend if symptoms worsen. Seek emergency help for severe symptoms.';
       });
     });
 
@@ -525,22 +489,15 @@ const AIEcosystem = {
         <div class="ai-header-row">
           <div>
             <h3 class="ai-title">💰 Calculate My Trek Cost</h3>
-            <p class="ai-subtitle">Transparent, itemized mountain budget with verifiable cost breakdowns.</p>
+            <p class="ai-subtitle">Estimate local expenses using sample rates. Add your round-trip fare to the region separately. Confirm prices with an operator.</p>
           </div>
-          <span class="ai-badge">Cost Intelligence AI</span>
+          <span class="ai-badge">Budget estimate</span>
         </div>
 
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px; margin-bottom:16px;">
           <div>
-            <label style="font-size:0.78rem; font-weight:700; color:var(--text-secondary);">STARTING CITY</label>
-            <select id="costCity" class="explore-filter-select" style="width:100%; margin-top:4px;">
-              <option value="Delhi">Delhi</option>
-              <option value="Mumbai">Mumbai</option>
-              <option value="Bangalore">Bangalore</option>
-              <option value="Pune">Pune</option>
-              <option value="Kolkata">Kolkata</option>
-              <option value="Dehradun">Dehradun / Local</option>
-            </select>
+            <label for="costFare" style="font-size:0.78rem; font-weight:700; color:var(--text-secondary);">RETURN FARE (₹ EACH)</label>
+            <input type="number" min="0" step="1" max="1000000" value="0" id="costFare" class="explore-filter-select" style="width:100%; margin-top:4px;" />
           </div>
 
           <div>
@@ -568,7 +525,7 @@ const AIEcosystem = {
           <button type="button" class="tier-btn" data-tier="comfortable">✨ Comfortable Tier</button>
         </div>
 
-        <div id="costLoading" style="text-align:center; padding:20px; color:var(--text-secondary); display:none;">Calculating verifiable costs...</div>
+        <div id="costLoading" style="text-align:center; padding:20px; color:var(--text-secondary); display:none;">Updating estimate…</div>
 
         <div id="costResultsTableWrapper"></div>
 
@@ -576,7 +533,7 @@ const AIEcosystem = {
       </div>
     `;
 
-    const citySelect = container.querySelector('#costCity');
+    const fareInput = container.querySelector('#costFare');
     const groupDisplay = container.querySelector('#costGroupDisplay');
     const minusBtn = container.querySelector('#costMinusGroup');
     const plusBtn = container.querySelector('#costPlusGroup');
@@ -605,7 +562,7 @@ const AIEcosystem = {
       }
     });
 
-    citySelect.addEventListener('change', fetchCostEstimate);
+    fareInput.addEventListener('change', fetchCostEstimate);
     gearSelect.addEventListener('change', fetchCostEstimate);
 
     tierBtns.forEach(btn => {
@@ -617,7 +574,15 @@ const AIEcosystem = {
       });
     });
 
+    let revision = 0;
     async function fetchCostEstimate() {
+      const request = ++revision;
+      tableWrap.replaceChildren();
+      insightsEl.replaceChildren();
+      if (!fareInput.reportValidity()) {
+        loadingEl.style.display = 'none';
+        return;
+      }
       loadingEl.style.display = 'block';
       try {
         const res = await fetch('/api/ai/cost/estimate', {
@@ -626,7 +591,7 @@ const AIEcosystem = {
           body: JSON.stringify({
             trek_slug: typeof trekSlugOrId === 'string' ? trekSlugOrId : undefined,
             trek_id: typeof trekSlugOrId === 'number' ? trekSlugOrId : undefined,
-            starting_city: citySelect.value,
+            travel_fare: Number(fareInput.value),
             group_size: currentGroup,
             tier: currentTier,
             gear_needed: gearSelect.value
@@ -634,6 +599,7 @@ const AIEcosystem = {
         });
 
         const data = await res.json();
+        if (request !== revision) return;
         if (!data.success) throw new Error(data.message || 'Failed to estimate cost.');
 
         const plan = data.active_plan;
@@ -668,9 +634,10 @@ const AIEcosystem = {
 
         insightsEl.innerHTML = `<strong>💡 Budget Insights:</strong> ${escapeHtml(data.ai_insights)}`;
       } catch (err) {
+        if (request !== revision) return;
         tableWrap.innerHTML = `<div style="color:var(--ai-danger); padding:10px;">Error calculating cost: ${escapeHtml(err.message)}</div>`;
       } finally {
-        loadingEl.style.display = 'none';
+        if (request === revision) loadingEl.style.display = 'none';
       }
     }
 
@@ -686,10 +653,10 @@ const AIEcosystem = {
       <div class="ai-card" id="nutritionPlannerCard">
         <div class="ai-header-row">
           <div>
-            <h3 class="ai-title">🍽️ AI Trek Nutrition Planner</h3>
-            <p class="ai-subtitle">High-energy trail rations, packing list & daily caloric breakdown.</p>
+            <h3 class="ai-title">🍽️ Trek Meal Planner</h3>
+            <p class="ai-subtitle">Choose a diet and activity level for a daily menu and shopping list.</p>
           </div>
-          <span class="ai-badge">Trail Nutrition AI</span>
+          <span class="ai-badge">Meal ideas</span>
         </div>
 
         <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
@@ -732,7 +699,7 @@ const AIEcosystem = {
       genBtn.disabled = true;
       genBtn.textContent = 'Generating Plan...';
       outDiv.style.display = 'block';
-      outDiv.innerHTML = '<div style="color:var(--text-secondary);">Calculating mountain caloric target and trail rations...</div>';
+      outDiv.innerHTML = '<div style="color:var(--text-secondary);">Preparing your menu…</div>';
 
       try {
         const res = await fetch('/api/ai/nutrition/plan', {
@@ -752,9 +719,10 @@ const AIEcosystem = {
         const np = data.nutrition_plan;
         outDiv.innerHTML = `
           <div style="padding:14px; background:var(--ai-badge-bg); border-radius:12px; margin-bottom:14px;">
-            <div style="font-weight:700; color:var(--text-primary); margin-bottom:4px;">Energy Strategy: ${escapeHtml(np.summary)}</div>
+            <div style="font-weight:700; color:var(--text-primary); margin-bottom:4px;">${escapeHtml(np.summary)}</div>
             <div style="font-size:0.85rem; color:var(--text-secondary);">
-              <strong>Daily Target:</strong> ~${np.daily_target_calories || 3200} kcal/day • <strong>Estimated Ration Cost:</strong> ₹${np.estimated_food_expense_inr} • <strong>Hydration:</strong> ${escapeHtml(np.hydration_guideline || '4L/day')}
+              <strong>Estimated food cost</strong> ₹${Number(np.estimated_food_expense_inr).toLocaleString('en-IN')} · ${escapeHtml(np.hydration_guideline)}
+              <p>${escapeHtml(np.notes)}</p>
             </div>
           </div>
 
@@ -763,9 +731,10 @@ const AIEcosystem = {
             ${(np.daily_meals || []).map(m => `
               <div class="nutrition-day-card">
                 <div style="font-weight:700; color:var(--text-primary); font-size:0.9rem;">Day ${m.day}: ${escapeHtml(m.stage || 'Trail Stage')}</div>
-                <div class="nutrition-meal-row"><span class="meal-label">Breakfast:</span> <span>${escapeHtml(m.breakfast?.name || 'Porridge')} (${m.breakfast?.weight_g || 100}g)</span></div>
-                <div class="nutrition-meal-row"><span class="meal-label">Trail Snack:</span> <span>${escapeHtml(m.trail_snack_morning?.name || 'Nuts & Dates')}</span></div>
+                <div class="nutrition-meal-row"><span class="meal-label">Breakfast:</span> <span>${escapeHtml(m.breakfast?.name || 'Porridge')}</span></div>
+                <div class="nutrition-meal-row"><span class="meal-label">Trail Snack:</span> <span>${escapeHtml(m.trail_snack_morning?.name || '—')}</span></div>
                 <div class="nutrition-meal-row"><span class="meal-label">Midday Fuel:</span> <span>${escapeHtml(m.lunch?.name || 'Khichdi')}</span></div>
+                <div class="nutrition-meal-row"><span class="meal-label">Afternoon:</span> <span>${escapeHtml(m.trail_snack_afternoon?.name)}</span></div>
                 <div class="nutrition-meal-row"><span class="meal-label">Dinner:</span> <span>${escapeHtml(m.dinner?.name || 'Soup & Noodles')}</span></div>
               </div>
             `).join('')}
@@ -804,9 +773,9 @@ const AIEcosystem = {
         <div class="ai-header-row">
           <div>
             <h3 class="ai-title">📶 AI Offline Trek Companion</h3>
-            <p class="ai-subtitle">Download offline trail guides, emergency contacts, and maps for zero-connectivity zones.</p>
+            <p class="ai-subtitle">Save route details, coordinates and emergency numbers on this device. Map tiles require internet access.</p>
           </div>
-          <span class="ai-badge" id="offlineStatusBadge">Offline Ready</span>
+          <span class="ai-badge" id="offlineStatusBadge">Checking storage…</span>
         </div>
 
         <div id="offlinePackageInfo" style="margin-bottom:14px; font-size:0.88rem; color:var(--text-secondary);">
@@ -840,19 +809,21 @@ const AIEcosystem = {
         if (cached) {
           statusBadge.textContent = '✓ Saved Offline';
           statusBadge.className = 'ai-badge';
-          infoEl.innerHTML = `This trail guide is cached in browser IndexedDB (Saved on ${new Date(cached.generated_at || Date.now()).toLocaleDateString()}). You can access full trail stats, safety protocols, and emergency numbers without internet.`;
+          infoEl.innerHTML = `This guide is saved on this device (Saved on ${new Date(cached.generated_at || Date.now()).toLocaleDateString()}). You can access full trail stats, safety protocols, and emergency numbers without internet.`;
           downloadBtn.innerHTML = `✓ Re-sync Offline Guide`;
           removeBtn.style.display = 'inline-flex';
           renderOfflineDetails(cached);
         } else {
-          statusBadge.textContent = 'Not Cached';
+          statusBadge.textContent = 'Not saved';
+          downloadBtn.textContent = 'Save offline guide';
           statusBadge.className = 'ai-badge warning';
           infoEl.textContent = 'No local offline copy found. Download now before entering remote mountain areas.';
           removeBtn.style.display = 'none';
           detailsDiv.style.display = 'none';
         }
       } catch (err) {
-        infoEl.textContent = 'Offline storage initialized.';
+        infoEl.textContent = 'Browser storage unavailable. Allow site data to save guides.';
+        statusBadge.textContent = 'Unavailable';
       }
     }
 
@@ -864,6 +835,8 @@ const AIEcosystem = {
           <div><strong>Trail:</strong> ${escapeHtml(pkg.trek?.name || 'Trek')} (${escapeHtml(pkg.trek?.state || 'India')})</div>
           <div><strong>Coordinates:</strong> ${pkg.location?.latitude || '—'}, ${pkg.location?.longitude || '—'}</div>
           <div><strong>Safety Zone:</strong> ${escapeHtml(pkg.safety_guidelines?.altitude_zone || 'High Altitude')}</div>
+          <ul>${(pkg.safety_guidelines?.rules || []).map(rule => '<li>' + escapeHtml(rule) + '</li>').join('')}</ul>
+          <p>${escapeHtml(pkg.safety_guidelines?.emergency_protocol || '')}</p>
           <div style="margin-top:8px;"><strong>Emergency Contacts Available Offline:</strong></div>
           <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
             ${(pkg.emergency_contacts || []).map(ec => `<span class="ai-badge">${escapeHtml(ec.agency)}: ${escapeHtml(ec.number)}</span>`).join('')}
@@ -880,14 +853,14 @@ const AIEcosystem = {
         const data = await res.json();
         if (!data.success) throw new Error(data.message || 'Could not download offline package.');
 
-        if (window.TrekIndiaOfflineStorage) {
-          await window.TrekIndiaOfflineStorage.savePackage(data.package);
-        }
-
-        alert(`✅ Offline guide for ${data.package.trek.name} downloaded successfully (${data.size_formatted}).`);
-        checkLocalStatus();
+        if (!window.TrekIndiaOfflineStorage || !navigator.serviceWorker) throw new Error('Offline storage is unavailable in this browser. Use HTTPS or localhost.');
+        await Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('The offline reader is unavailable. Please retry.')), 8000))]);
+        await window.TrekIndiaOfflineStorage.savePackage({ ...data.package, size_bytes: data.size_bytes });
+        await checkLocalStatus();
       } catch (err) {
-        alert('Download error: ' + err.message);
+        infoEl.textContent = err.message;
+        downloadBtn.textContent = 'Retry download';
       } finally {
         downloadBtn.disabled = false;
       }
@@ -919,10 +892,10 @@ const AIEcosystem = {
       <div class="ai-card" style="border-color:rgba(220,38,38,0.3); background:var(--ai-danger-bg);" id="emergencySosCard">
         <div class="ai-header-row">
           <div>
-            <h3 class="ai-title" style="color:var(--ai-danger);">🚨 Mountain Emergency SOS Intelligence</h3>
-            <p class="ai-subtitle">Instant incident reporting, GPS coordinate dispatch & emergency first aid guidance.</p>
+            <h3 class="ai-title" style="color:var(--ai-danger);">Emergency help in India</h3>
+            <p class="ai-subtitle">Call for help first. Saving an incident here does not contact rescuers or your emergency contacts.</p>
           </div>
-          <span class="sos-live-pill"><span class="sos-live-dot"></span> SOS Active</span>
+          <a class="ai-btn-danger" href="tel:112">Call 112</a>
         </div>
 
         <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
@@ -946,20 +919,17 @@ const AIEcosystem = {
 
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
           <div style="font-size:0.85rem; color:var(--text-secondary);" id="sosGpsStatus">
-            📍 GPS: Acquiring current satellite coordinates...
+            <button class="ai-btn-secondary" type="button" id="sosLocate">Include my location</button>
           </div>
           <button type="button" class="ai-btn-danger" id="sosTriggerBtn">
-            DISPATCH EMERGENCY SOS
+            Save incident record
           </button>
         </div>
 
         <div id="sosResponseBox" style="display:none; margin-top:14px; padding:16px; background:var(--card-bg, #fff); border-radius:12px; border:1px solid var(--border);"></div>
 
         <div style="border-top:1px solid rgba(220,38,38,0.2); padding-top:12px; margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-          <span style="font-size:0.8rem; font-weight:700; color:var(--text-secondary);">DIRECT PHONE DIAL:</span>
-          <a href="tel:112" class="sos-phone-pill">📞 112 Universal Police</a>
-          <a href="tel:108" class="sos-phone-pill">🚑 108 Ambulance</a>
-          <a href="tel:1070" class="sos-phone-pill">🏔️ 1070 Disaster Control (SDRF)</a>
+          <a href="https://mha.gov.in/index.php/nirbhayaerss-section" target="_blank" rel="noopener">About India’s emergency response service</a>
         </div>
       </div>
     `;
@@ -974,27 +944,34 @@ const AIEcosystem = {
     let currentLng = null;
     let currentAccuracy = null;
 
-    if ('geolocation' in navigator) {
+    let locatedAt;
+    container.querySelector('#sosLocate').addEventListener('click', () => {
+      gpsStatusEl.textContent = 'Finding your location…';
+      if (!navigator.geolocation) {
+        gpsStatusEl.textContent = 'Location unavailable.';
+        return;
+      }
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          locatedAt = pos.timestamp;
           currentLat = pos.coords.latitude;
           currentLng = pos.coords.longitude;
           currentAccuracy = pos.coords.accuracy;
           gpsStatusEl.innerHTML = `📍 GPS Locked: <strong>${currentLat.toFixed(5)}, ${currentLng.toFixed(5)}</strong> (Accuracy: ±${Math.round(currentAccuracy)}m)`;
         },
         (err) => {
-          gpsStatusEl.innerHTML = `📍 GPS Notice: ${err.message}. Trailhead coordinates will be triangulated from trek record.`;
+          gpsStatusEl.textContent = 'Location unavailable. Describe landmarks in the note.';
         },
         { enableHighAccuracy: true, timeout: 10000 }
       );
-    }
+    });
 
     triggerBtn.addEventListener('click', async () => {
-      const confirmDispatch = confirm('CONFIRM EMERGENCY SOS DISPATCH?\nThis alerts your registered emergency contacts and logs critical trail coordinates.');
+      const confirmDispatch = confirm('Save this note and any selected location on TrekIndia? No alerts will be sent.');
       if (!confirmDispatch) return;
 
       triggerBtn.disabled = true;
-      triggerBtn.textContent = 'DISPATCHING EMERGENCY ALERT...';
+      triggerBtn.textContent = 'Saving…';
 
       try {
         const res = await fetch('/api/sos/incidents', {
@@ -1006,12 +983,13 @@ const AIEcosystem = {
             latitude: currentLat,
             longitude: currentLng,
             location_accuracy_m: currentAccuracy,
+            location_timestamp: locatedAt,
             trek_id: typeof trekSlugOrId === 'number' ? trekSlugOrId : undefined
           })
         });
 
         const data = await res.json();
-        if (!data.success) throw new Error(data.message || 'SOS dispatch failed.');
+        if (!data.success) throw new Error(data.message || 'Could not save the incident.');
 
         responseBox.style.display = 'block';
         responseBox.innerHTML = `
@@ -1019,24 +997,24 @@ const AIEcosystem = {
             🚨 Incident Logged (#${data.incident_id})
           </div>
           <div style="font-size:0.88rem; color:var(--text-primary); margin-bottom:12px; line-height:1.4;">
-            <strong>Dispatch Message:</strong> ${escapeHtml(data.dispatch_message)}
+            <strong>Message to share manually</strong> ${escapeHtml(data.dispatch_message)}
           </div>
           <div style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:14px;">
             <strong>Status:</strong> ${escapeHtml(data.status_notice)}
           </div>
 
           <div style="background:var(--ai-badge-bg); border-radius:10px; padding:12px; font-size:0.85rem;">
-            <strong style="color:var(--ai-accent); display:block; margin-bottom:6px;">🩹 Immediate First Aid Actions:</strong>
+            <strong style="color:var(--ai-accent); display:block; margin-bottom:6px;">Getting help</strong>
             <ul style="margin:0; padding-left:16px; line-height:1.5;">
               ${(data.first_aid_guidance?.primary_actions || []).map(a => `<li>${escapeHtml(a)}</li>`).join('')}
             </ul>
           </div>
         `;
       } catch (err) {
-        alert('SOS Submission Error: ' + err.message);
+        alert('Record not saved. Call 112 for emergency help. ' + err.message);
       } finally {
         triggerBtn.disabled = false;
-        triggerBtn.textContent = 'DISPATCH EMERGENCY SOS';
+        triggerBtn.textContent = 'Save incident record';
       }
     });
   }

@@ -3550,3 +3550,41 @@ body.dark .chat-reconnect-banner {
   color: var(--comm-text-muted);
   margin-top: 1px;
 }
+.community-app-container { max-width: 1080px; }
+.community-main-feed { width: 100%; min-width: 0; }
+.community-main-feed > * { min-width: 0; max-width: 100%; }
+.feed-active-tab-title { flex: none; }
+.feed-filter-chips { min-width: 0; }
+.feed-empty-state, .feed-error-state {
+  flex-direction: column; align-items: center; gap: 12px; text-align: center;
+  padding: 36px 20px; border: 1px dashed var(--comm-border); border-radius: 20px;
+}
+.community-tagline { margin-bottom: 0; }
+.community-header-banner { align-items: center; }
+@media (max-width: 768px) {
+  .community-body .header-spacer { height: 78px; }
+  .community-app-container { padding: 12px 12px 84px; gap: 16px; }
+  .community-sidebar { display: block; position: static; width: 100%; min-width: 0; padding: 0; }
+  .community-sidebar .sidebar-user-footer { display: none; }
+  .community-nav-menu { display: flex; flex-direction: row; overflow-x: auto; gap: 6px; padding: 3px; }
+  .community-sidebar .comm-nav-item { flex: none; width: auto; padding: 10px 12px; font-size: 13px; white-space: nowrap; }
+  .community-sidebar .comm-nav-item span { display: inline; }
+  .community-sidebar .comm-nav-item svg { width: 16px; height: 16px; }
+  .community-main-feed { gap: 18px; }
+  .community-header-banner { align-items: stretch; gap: 16px; }
+  .community-title { font-size: 26px; }
+  .banner-cta-group { gap: 8px; flex-wrap: wrap; }
+  .banner-cta-group button { flex: 1; padding: 10px 6px; gap: 4px; font-size: 12px; }
+  .feed-filter-bar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .feed-filter-chips { width: 100%; max-width: 100%; }
+  .trekkers-grid { grid-template-columns: minmax(0, 1fr); }
+  .community-main-feed { overflow-wrap: anywhere; }
+}
+#storyUpload { width: min(92vw, 410px); margin: auto; padding: 24px; color: var(--comm-text-primary); background: var(--comm-card-bg); border: 1px solid var(--comm-border); border-radius: 22px; }
+#storyUpload::backdrop { background: rgb(8 26 20 / 65%); }
+#storyForm { display: grid; gap: 12px; text-align: left; }
+#storyForm label { min-width: 0; }
+#storyForm input { display: block; width: 100%; min-width: 0; margin-top: 6px; padding: 10px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--comm-border); border-radius: 10px; }
+#cancelStory, #morePosts { color: var(--comm-forest); font-weight: 700; padding: 10px; }
+#morePosts[hidden] { display: none; }
+#addStoryTriggerBtn { background: transparent; border: 0; }

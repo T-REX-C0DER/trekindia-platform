@@ -68,7 +68,7 @@ mobileMenuBtn.addEventListener('click', () => {
 });
 
 // Close mobile menu when clicking a link
-document.querySelectorAll('.mobile-nav-link, .mobile-cta').forEach(link => {
+document.querySelectorAll('a.mobile-nav-link, .mobile-nav-sub-link, .mobile-cta').forEach(link => {
   link.addEventListener('click', () => {
     mobileMenu.classList.remove('open');
     mobileMenuBtn.setAttribute('aria-expanded', 'false');
@@ -86,58 +86,116 @@ const modalBackdrop = document.getElementById('modalBackdrop');
 const searchInput = document.getElementById('searchInput');
 
 function openSearch() {
+  if (mobileMenu.classList.contains('open')) mobileMenuBtn.click();
+  searchModal.inert = false;
   searchModal.classList.add('open');
   modalBackdrop.classList.add('open');
   searchModal.setAttribute('aria-hidden', 'false');
-  setTimeout(() => searchInput.focus(), 100);
+  searchInput.focus({ preventScroll: true });
   document.body.style.overflow = 'hidden';
 }
 
 function closeSearch() {
+  searchModal.inert = true;
   searchModal.classList.remove('open');
   modalBackdrop.classList.remove('open');
   searchModal.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
+  searchBtn.focus({ preventScroll: true });
 }
 
 searchBtn.addEventListener('click', openSearch);
 searchCloseBtn.addEventListener('click', closeSearch);
 modalBackdrop.addEventListener('click', closeSearch);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeSearch();
+  if (e.key === 'Escape') {
+    if (mobileMenu.classList.contains('open')) mobileMenuBtn.click();
+    if (searchModal.classList.contains('open')) closeSearch();
+  }
   if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
     e.preventDefault();
     openSearch();
   }
 });
 
-// Search chip clicks
+function searchDirectory(search) {
+  closeSearch();
+  TrekExplorer.explore({ search: search.trim() });
+}
+searchInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    searchDirectory(searchInput.value);
+  }
+});
 document.querySelectorAll('.search-chip').forEach(chip => {
-  chip.addEventListener('click', () => {
-    searchInput.value = chip.textContent;
-    searchInput.focus();
+  chip.addEventListener('click', () => searchDirectory(chip.textContent));
+});
+document.getElementById('clearFilters').onclick = () => TrekExplorer.explore();
+document.getElementById('viewAllStatesBtn').onclick = () => {
+  TrekExplorer.explore();
+  document.getElementById('exploreStateFilter').focus({ preventScroll: true });
+};
+document.getElementById('journalCard3').onclick = () => TrekExplorer.explore({ state: 'Uttarakhand' });
+const collections = {
+  catWeekend: { maxDuration: 16 }, catSnow: { search: 'snow' },
+  catMonsoon: { season: 'Jul' }, catHighAlt: { minElevation: 3500 },
+  catForest: { search: 'forest' }, catHidden: { minRating: 4.5, sort: 'distance', order: 'asc' },
+  catBeginner: { difficulty: 'Easy' }, catDesert: { state: 'Rajasthan' }
+};
+for (const [id, filters] of Object.entries(collections)) {
+  document.getElementById(id).onclick = () => TrekExplorer.explore(filters);
+}
+document.querySelectorAll('a[href="#gear-shop"]').forEach(link => {
+  link.addEventListener('click', () => {
+    const name = link.querySelector('strong')?.textContent || link.textContent.trim().replace(/^\S+\s/, '');
+    const tab = [...document.querySelectorAll('.gear-tab')].find(el => el.dataset.gearFilter === name);
+    if (tab) { tab.click(); tab.parentElement.scrollLeft = tab.offsetLeft - tab.parentElement.offsetLeft; }
   });
 });
 
-// ─── 3. ANIMATED COUNTERS ──────────────────────
-function animateCounter(el) {
-  const target = parseInt(el.dataset.target);
-  const suffix = el.dataset.suffix || '';
-  const duration = 1800;
-  const startTime = performance.now();
-
-  function update(currentTime) {
-    const elapsed = currentTime - startTime;
-    const progress = Math.min(elapsed / duration, 1);
-    // Easing: easeOutExpo
-    const eased = 1 - Math.pow(2, -10 * progress);
-    const current = Math.round(eased * target);
-    el.textContent = current + suffix;
-    if (progress < 1) requestAnimationFrame(update);
+async function loadCompanies() {
+  const list = document.getElementById('companyList');
+  const search = document.getElementById('companySearch');
+  const more = document.getElementById('viewAllCompaniesBtn');
+  let limit = 6;
+  try {
+    const { data } = await TrekAPIClient.get('/treks/companies');
+    document.getElementById('totalCompanies').textContent = data.length;
+    function show() {
+      const matches = data.filter(c => c.company_name.toLowerCase().includes(search.value.trim().toLowerCase()));
+      more.hidden = matches.length <= limit;
+      list.textContent = matches.length ? '' : 'No operators found.';
+      for (const company of matches.slice(0, limit)) {
+        const link = document.createElement('a');
+        link.className = 'company-card';
+        link.href = company.website_url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.innerHTML = '<h3 class="company-name">' + escapeHtml(company.company_name) + '</h3><span>' +
+          Number(company.routes || 0) + ' listed routes · Visit website ↗</span>';
+        list.append(link);
+      }
+    }
+    search.oninput = () => { limit = 6; show(); };
+    more.onclick = () => { limit += 12; show(); };
+    show();
+  } catch {
+    list.textContent = 'The operator directory is temporarily unavailable.';
   }
-
-  requestAnimationFrame(update);
 }
+loadCompanies();
+
+window.TrekIndiaOfflineStorage.listSavedPackages().then(records => {
+  const library = document.getElementById('offlineLibrary');
+  if (records.length) library.textContent = 'Saved on this device ';
+  for (const item of records) {
+    const link = document.createElement('a');
+    link.href = '/trek-detail.html?slug=' + encodeURIComponent(item.slug);
+    link.textContent = item.name;
+    library.append(link);
+  }
+}).catch(() => {});
 
 // ─── 4. INTERSECTION OBSERVER ──────────────────
 // Reveal animations for sections
@@ -148,21 +206,6 @@ const revealObserver = new IntersectionObserver((entries) => {
     }
   });
 }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-
-// Counter observer for hero stats
-const counterObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.querySelectorAll('.stat-number[data-target]').forEach(el => {
-        if (!el.dataset.animated) {
-          el.dataset.animated = 'true';
-          animateCounter(el);
-        }
-      });
-      counterObserver.unobserve(entry.target);
-    }
-  });
-}, { threshold: 0.5 });
 
 document.addEventListener('DOMContentLoaded', () => {
   // Add reveal class to all section children & observe all reveal elements
@@ -181,10 +224,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     revealObserver.observe(el);
   });
-
-  // Counter animation
-  const heroStats = document.querySelector('.hero-stats');
-  if (heroStats) counterObserver.observe(heroStats);
 
   // ─── 5. PARALLAX HERO ─────────────────────────
   const heroImg = document.getElementById('heroImg');
@@ -307,141 +346,54 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  const trekRecommendations = {
-    'First Timer': {
-      'Easy': {
-        'Uttarakhand': '"I recommend the <strong>Chopta-Tungnath Trek</strong> — a short 4km trail to Asia\'s highest Shiva temple at 3,680m. Perfect for beginners, no acclimatization needed, and the Himalayas feel close enough to touch."',
-        'Himachal Pradesh': '"For your first adventure, try <strong>Prashar Lake Trek</strong> — a 7km trail through dense forest to a pristine alpine lake at 2,730m. Stunning, manageable, unforgettable."',
-        'default': '"Start with <strong>Kedarkantha Trek</strong> in Uttarakhand — India\'s most loved beginner trek. 5 days, 12km, panoramic snow views from 3,810m. Your perfect first Himalayan adventure."'
-      },
-      'default': '"For your first mountain experience, <strong>Triund Trek</strong> in Himachal Pradesh is ideal — a 9km trail with spectacular views of the Dhauladhar range. Friendly community, scenic camping, 2,850m altitude."'
-    },
-    'Intermediate': {
-      'Moderate': {
-        'Uttarakhand': '"<strong>Roopkund Trek</strong> is calling you — a 8-day, 54km odyssey through alpine meadows, frozen lakes, and the mysterious skeleton lake at 5,029m. Best done May–June."',
-        'Himachal Pradesh': '"Try the <strong>Hampta Pass Trek</strong> — 5 days, 35km, crossing a dramatic 4,270m pass from lush green Kullu to the stark lunar landscape of Lahaul. Utterly cinematic."',
-        'default': '"The <strong>Valley of Flowers National Park</strong> is perfect for you — a UNESCO site at 3,600m bursting with 300+ species of wildflowers. 6 days, gentle, magical, and life-changing."'
-      },
-      'default': '"<strong>Kashmir Great Lakes</strong> is your next chapter — 7 days, 70km, seven pristine alpine lakes in a single trek. India\'s most beautiful trek, hands down."'
-    },
-    'Advanced': {
-      'Difficult': {
-        'default': '"<strong>Pin Parvati Pass</strong> is your ultimate challenge — 12 days, 92km, 5,319m altitude. One of India\'s most demanding crossings. The kind of trek that remakes you completely."'
-      },
-      'default': '"<strong>Chadar Trek</strong> on the frozen Zanskar River is your calling — 9 days walking on ice at -25°C through one of India\'s last great wildernesses. February only. Supremely raw."'
-    },
-    'Expert': {
-      'default': '"The <strong>Auden\'s Col Expedition</strong> awaits you — a technical mountaineering route at 5,490m in the Garhwal Himalaya. 14 days, requires ice axe, crampons, and nerves of steel."'
-    },
-    'default': '"Based on your preferences, I recommend <strong>Valley of Flowers</strong> in Uttarakhand — a gentle 6-day UNESCO trail at 3,600m. Countless wildflowers, mountain silence, and the purest air on earth."'
-  };
-
-  function getRecommendation(experience, difficulty, state) {
-    const expRec = trekRecommendations[experience] || trekRecommendations['default'];
-    if (typeof expRec === 'string') return expRec;
-    const diffRec = expRec[difficulty] || expRec['default'];
-    if (typeof diffRec === 'string') return diffRec;
-    return diffRec[state] || diffRec['default'] || trekRecommendations['default'];
-  }
-
-  if (generateBtn) {
-    generateBtn.addEventListener('click', async () => {
-      const experience = document.getElementById('aiExperience').value;
-      const difficulty = document.getElementById('aiDifficulty').value;
-      const state = document.getElementById('aiState').value;
-      const duration = document.getElementById('aiDuration').value;
-      const fitness = document.getElementById('aiFitness')?.value || 'Moderate';
-
-      // Loading state
-      generateBtn.disabled = true;
-      generateBtn.textContent = 'Generating...';
-      aiStatus.textContent = 'Searching...';
-      aiResultCard.classList.add('loading');
-      aiLoadingBar.style.animation = 'generating 1.5s ease-in-out infinite';
-      aiLoadingBar.style.width = '';
-
-      await delay(600);
-      aiStatus.textContent = 'Analyzing Weather...';
-      await delay(600);
-      aiStatus.textContent = 'Finding Best Match...';
-      await delay(700);
-
-      // Recommendation
-      const recommendation = getRecommendation(experience, difficulty, state);
-      const tags = [state === 'Any Region' ? 'Uttarakhand' : state, duration, `${difficulty} • ${fitness}`];
-
-      aiResultBody.innerHTML = `
-        <p class="ai-result-text">${recommendation}</p>
-        <div class="ai-tags">
-          ${tags.map(t => `<span class="ai-tag">${t}</span>`).join('')}
-        </div>
-        <div class="ai-action-row">
-          <button class="ai-action-btn" type="button">Save</button>
-          <button class="ai-action-btn" type="button">Share</button>
-          <button class="ai-action-btn" type="button">Compare</button>
-        </div>
-      `;
-
-      // Complete
-      aiLoadingBar.style.animation = '';
+  generateBtn.addEventListener('click', async () => {
+    const params = {};
+    for (const key of ['Experience', 'Fitness', 'Duration', 'Budget', 'Season']) {
+      params[key.toLowerCase()] = document.getElementById('ai' + key).selectedIndex;
+    }
+    params.state = document.getElementById('aiState').value;
+    params.difficulty = document.getElementById('aiDifficulty').value;
+    generateBtn.disabled = aiNextBtn.disabled = true;
+    aiStatus.textContent = 'Searching the trail directory…';
+    aiResultCard.classList.add('loading');
+    aiLoadingBar.style.width = '50%';
+    try {
+      const { data } = await TrekAPIClient.get('/treks/recommendations', params);
+      aiStatus.textContent = data.length ? 'Estimated cost for one person' : 'No matching trails';
+      aiResultBody.innerHTML = data.map(trek => `
+        <a class="trail-match" href="/trek-detail.html?slug=${encodeURIComponent(trek.slug)}">
+          <strong>${escapeHtml(trek.name)} ↗</strong>
+          <span>${escapeHtml(trek.state)} · ${trek.days}d · ${Number(trek.distance_km) || '—'} km · ${escapeHtml(trek.best_time || 'Season unknown')}</span>
+          <span>₹${trek.estimate.toLocaleString('en-IN')}${trek.withinBudget ? '' : ' · Outside selected budget'}</span>
+        </a>`).join('') || 'Try a wider region, another duration or a different season.';
       aiLoadingBar.style.width = '100%';
-      aiLoadingBar.style.transition = 'width 0.5s ease';
-      aiStatus.textContent = 'Ready to assist';
+    } catch {
+      aiStatus.textContent = 'Unable to load matches';
+      aiResultBody.textContent = 'Check your connection and try again.';
+    } finally {
+      generateBtn.disabled = aiNextBtn.disabled = false;
       aiResultCard.classList.remove('loading');
+    }
+    if (innerWidth < 900) aiResultCard.scrollIntoView({ block: 'start' });
+  });
 
-      generateBtn.disabled = false;
-      generateBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2a10 10 0 1 0 10 10"/></svg> Generate My Trek`;
-
-      // Scroll to result on mobile
-      if (window.innerWidth < 1200) {
-        document.getElementById('aiResultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-    });
-  }
-
-  function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
-
-  // ─── 8. NEWSLETTER ────────────────────────────
   const newsletterForm = document.getElementById('newsletterForm');
-  if (newsletterForm) {
-    newsletterForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const email = document.getElementById('newsletterEmail').value;
-      const btn = document.getElementById('newsletterSubmitBtn');
-      if (!email) return;
-
-      btn.textContent = '✓ Joined!';
-      btn.style.background = 'rgba(255,255,255,0.9)';
-      btn.style.color = 'var(--forest)';
-      btn.disabled = true;
-
-      setTimeout(() => {
-        btn.textContent = 'Join Community';
-        btn.style.background = '';
-        btn.style.color = '';
-        btn.disabled = false;
-        newsletterForm.reset();
-      }, 3000);
-    });
-  }
-
-  // ─── 9. BOOKMARK BUTTONS ──────────────────────
-  document.querySelectorAll('.bookmark-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const isBookmarked = btn.classList.toggle('bookmarked');
-      const svg = btn.querySelector('svg path');
-      if (isBookmarked) {
-        btn.style.color = 'var(--forest)';
-        svg.setAttribute('fill', 'var(--forest)');
-      } else {
-        btn.style.color = '';
-        svg.setAttribute('fill', 'none');
-      }
-      // Micro-animation
-      btn.style.transform = 'scale(1.3)';
-      setTimeout(() => btn.style.transform = '', 200);
-    });
+  newsletterForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const button = document.getElementById('newsletterSubmitBtn');
+    const status = document.getElementById('newsletterStatus');
+    button.disabled = true;
+    try {
+      const res = await fetch('/api/newsletter', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('newsletterEmail').value.trim() })
+      });
+      if (!res.ok) throw new Error();
+      status.textContent = 'Thanks! Your email is on the list for trail updates.';
+      newsletterForm.reset();
+    } catch {
+      status.textContent = 'We couldn’t save your email. Check the address and try again.';
+    } finally { button.disabled = false; }
   });
 
   // ─── 10. CARD RIPPLE EFFECT ───────────────────
@@ -599,64 +551,48 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ─── C. PHYSICAL READINESS DASHBOARD ──────────────────────
 
-  // SVG Ring animation using IntersectionObserver
-  const fitnessRingFill = document.getElementById('enduranceRing');
-  if (fitnessRingFill) {
-    const percent = parseInt(fitnessRingFill.dataset.percent, 10) || 75;
-    const circumference = 2 * Math.PI * 50; // r=50
-    fitnessRingFill.style.strokeDasharray = circumference;
-    fitnessRingFill.style.strokeDashoffset = circumference;
-
-    const ringObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const offset = circumference - (percent / 100) * circumference;
-          fitnessRingFill.style.strokeDashoffset = offset;
-          ringObserver.disconnect();
-        }
-      });
-    }, { threshold: 0.5 });
-
-    ringObserver.observe(fitnessRingFill);
-  }
-
-  // Progress bar animations
-  const fitnessBars = document.querySelectorAll('.fitness-bar-fill');
-  if (fitnessBars.length) {
-    const barObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const bar = entry.target;
-          const targetWidth = bar.dataset.width || '0';
-          bar.style.width = targetWidth + '%';
-          barObserver.unobserve(bar);
-        }
-      });
-    }, { threshold: 0.4 });
-
-    fitnessBars.forEach(bar => barObserver.observe(bar));
-  }
-
-  // Generate plan button
-  const generatePlanBtn = document.getElementById('generatePlanBtn');
-  if (generatePlanBtn) {
-    generatePlanBtn.addEventListener('click', () => {
-      generatePlanBtn.textContent = '⏳ Generating...';
-      generatePlanBtn.disabled = true;
-      // Future: call fitness API
-      setTimeout(() => {
-        generatePlanBtn.textContent = '✓ Plan Sent to Email!';
-        setTimeout(() => {
-          generatePlanBtn.textContent = 'Generate Personalized Plan';
-          generatePlanBtn.disabled = false;
-        }, 2500);
-      }, 1800);
+  const sessions = [...document.querySelectorAll('.fitness-timeline-item')];
+  const week = new Date();
+  week.setDate(week.getDate() - (week.getDay() + 6) % 7);
+  const weekKey = 'trekindia-week-' + week.toDateString();
+  let completed = [];
+  try { completed = JSON.parse(localStorage.getItem(weekKey)) || []; } catch {}
+  function renderWeek() {
+    sessions.forEach((el, index) => {
+      const done = completed.includes(index);
+      el.classList.toggle('completed', done);
+      el.setAttribute('aria-pressed', String(done));
+      el.querySelector('.fitness-tl-meta').textContent = done ? 'Completed' : 'Mark complete';
     });
+    const percent = Math.round(100 * completed.length / sessions.length);
+    document.getElementById('endurancePct').textContent = percent + '%';
+    document.getElementById('enduranceRing').style.strokeDasharray = 100 * Math.PI;
+    document.getElementById('enduranceRing').style.strokeDashoffset = Math.PI * (100 - percent);
+    document.querySelector('.fitness-circular').setAttribute('aria-label', percent + '% complete');
   }
+  sessions.forEach((el, index) => {
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.onclick = () => {
+      completed = completed.includes(index) ? completed.filter(i => i !== index) : [...completed, index];
+      try { localStorage.setItem(weekKey, JSON.stringify(completed)); } catch {}
+      renderWeek();
+    };
+    el.onkeydown = e => { if (['Enter', ' '].includes(e.key)) { e.preventDefault(); el.click(); } };
+  });
+  renderWeek();
+  document.getElementById('generatePlanBtn').onclick = () => {
+    const text = 'TrekIndia · Week of ' + week.toDateString() + '\n\n' + sessions.map(el => el.innerText).join('\n\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    link.download = 'trekindia-training.txt';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
 
   // ─── D. SMART PACKING CHECKLIST ENGINE ─────────────────────────────────
 
-  const CHECKLIST_STORAGE_KEY = 'trekindia_smart_checklist_v2';
+  let CHECKLIST_STORAGE_KEY = 'trekindia_smart_checklist_v2';
   const checklistContainer = document.getElementById('checklistContainer');
   const checklistProgressFill = document.getElementById('checklistProgressFill');
   const checklistProgressLabel = document.getElementById('checklistProgressLabel');
@@ -692,7 +628,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const PRESET_EXTRAS = {
     himalayan: [
       { id: 'extra_him_1', name: 'Down Jacket (-10°C Rated)', category: 'CLOTHING', checked: false, isCustom: false },
-      { id: 'extra_him_2', name: 'Pulse Oximeter & Diamox (Altitude Meds)', category: 'UTILITY', checked: false, isCustom: false },
+      { id: 'extra_him_2', name: 'Personal medical supplies recommended by your clinician', category: 'UTILITY', checked: false, isCustom: false },
       { id: 'extra_him_3', name: 'Category 3/4 UV Glacier Sunglasses', category: 'ACCESSORIES', checked: false, isCustom: false },
       { id: 'extra_him_4', name: 'Fleece Mid-layer Jacket', category: 'CLOTHING', checked: false, isCustom: false }
     ],
@@ -817,6 +753,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function loadChecklist() {
     let loadedFromBackend = false;
+    const user = await window.TrekIndiaAuth.ready();
+    if (user) CHECKLIST_STORAGE_KEY += ':' + user.user_id;
+    if (user)
     try {
       const res = await fetch('/api/profile/checklist', {
         credentials: 'include',
@@ -845,18 +784,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function saveChecklistToStorageAndBackend() {
     syncCheckboxStates();
+    let message = 'Save failed';
     try {
       localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(checklistItems));
-    } catch (_) {}
-
-    try {
-      await fetch('/api/profile/checklist', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ items: checklistItems })
-      });
-    } catch (_) {}
+      message = 'Saved on device';
+    } catch {}
+    if (window.TrekIndiaAuth.getUser()) {
+      try {
+        const response = await fetch('/api/profile/checklist', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: checklistItems })
+        });
+        if (response.ok) return 'Saved to profile';
+      } catch {}
+    }
+    return message;
   }
 
   function openAddCustomItemModal() {
@@ -966,8 +908,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (saveChecklistBtn) {
     saveChecklistBtn.addEventListener('click', async () => {
-      await saveChecklistToStorageAndBackend();
-      saveChecklistBtn.textContent = '✓ Saved!';
+      saveChecklistBtn.textContent = await saveChecklistToStorageAndBackend();
       setTimeout(() => {
         saveChecklistBtn.innerHTML = `
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1064,45 +1005,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ─── E. WATER PLANNER ─────────────────────────────────────
 
-  const waterDistance = document.getElementById('waterDistance');
-  const waterTemp = document.getElementById('waterTemp');
-  const waterDistanceVal = document.getElementById('waterDistanceVal');
-  const waterTempVal = document.getElementById('waterTempVal');
+  const waterHours = document.getElementById('waterHours');
+  const waterRate = document.getElementById('waterRate');
+  const waterHoursVal = document.getElementById('waterHoursVal');
+  const waterRateVal = document.getElementById('waterRateVal');
   const waterResult = document.getElementById('waterResult');
-  const waterTip = document.getElementById('waterTip');
-
-  const waterTips = [
-    'Tip: Sip small amounts frequently rather than drinking a lot at once.',
-    'Tip: Start hydrating 24 hours before your trek day.',
-    'Tip: Add electrolyte tablets to prevent sodium depletion.',
-    'Tip: Monitor urine color — pale yellow means well hydrated.',
-    'Tip: Drink before you feel thirsty at high altitude.',
-  ];
 
   function calculateWater() {
-    if (!waterDistance || !waterTemp) return;
-    const dist = parseInt(waterDistance.value, 10);
-    const temp = parseInt(waterTemp.value, 10);
-    // Base: 0.5L per 5km + temperature factor + altitude base of 1L
-    const base = 1.0;
-    const distFactor = dist * 0.12;
-    const tempFactor = temp > 20 ? (temp - 20) * 0.05 : 0;
-    const total = Math.max(1.5, (base + distFactor + tempFactor)).toFixed(1);
-
-    if (waterDistanceVal) waterDistanceVal.textContent = `${dist} km`;
-    if (waterTempVal) waterTempVal.textContent = `${temp}°C`;
-    if (waterResult) {
-      waterResult.style.transform = 'scale(1.08)';
-      waterResult.textContent = `${total} Liters`;
-      setTimeout(() => { waterResult.style.transform = ''; }, 300);
-    }
-    if (waterTip) {
-      waterTip.textContent = waterTips[Math.floor(Math.random() * waterTips.length)];
-    }
+    if (!waterHours || !waterRate) return;
+    const hours = Number(waterHours.value);
+    const rate = Number(waterRate.value);
+    waterHoursVal.textContent = hours + (hours === 1 ? ' hour' : ' hours');
+    waterRateVal.textContent = rate + ' ml per hour';
+    waterResult.textContent = (hours * rate / 1000).toLocaleString('en-IN') + ' L';
   }
 
-  waterDistance?.addEventListener('input', calculateWater);
-  waterTemp?.addEventListener('input', calculateWater);
+  waterHours?.addEventListener('input', calculateWater);
+  waterRate?.addEventListener('input', calculateWater);
   // Init on load
   calculateWater();
 

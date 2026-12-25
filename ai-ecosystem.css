@@ -504,3 +504,16 @@ body.dark .sos-phone-pill {
   color: var(--ai-danger);
 }
 
+
+.ai-card, .ai-header-row > *, .ai-card select, .ai-card input { min-width: 0; max-width: 100%; }
+.ai-card { overflow-wrap: anywhere; }
+.ai-card .explore-search-input { padding-left: 14px; }
+.ai-header-row { flex-wrap: wrap; }
+.ai-header-row > div:first-child { flex: 1 1 220px; }
+@media (max-width: 640px) {
+  .ai-card { padding: 16px; }
+  .ai-card [style*="min-width"] { min-width: 0 !important; max-width: 100%; flex-basis: 100% !important; }
+  .ai-card [style*="display:flex"] { flex-wrap: wrap; }
+  .ai-card [style*="grid-template-columns"] { grid-template-columns: minmax(0,1fr) !important; }
+  .ai-card .tier-btn { padding-inline: 8px; font-size: 12px; white-space: normal; }
+}

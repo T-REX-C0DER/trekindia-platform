@@ -1,8 +1,8 @@
-# TrekIndia Backend — Production-Ready Authentication & Community Platform
+# TrekIndia
 
-> 🚀 **Quick Start & Kafka Guide**: See [KAFKA_AND_STARTUP_GUIDE.md](file:///c:/Users/SANJAY%20LADE/Downloads/trekindia-platform/KAFKA_AND_STARTUP_GUIDE.md) for step-by-step instructions on running the platform, Kafka KRaft setup, and laptop sleep auto-recovery.
+Explore trekking routes in India, plan trips, save guides and connect with other trekkers. Express serves the frontend, JSON API and WebSocket connections from one origin.
 
-TrekIndia is a trekking platform focused on Indian treks. This module provides a complete, secure, production-ready backend built with Node.js, Express.js, PostgreSQL 18 (`pg`), Apache Kafka KRaft event streaming, WebSockets, Argon2id password hashing, and HttpOnly session cookies.
+Start with the [local QA and release checklist](QA_REPORT.md) for the database prerequisites, test commands and release dependencies. The [Kafka guide](KAFKA_AND_STARTUP_GUIDE.md) covers optional event streaming.
 
 ---
 
@@ -53,9 +53,9 @@ backend/
 - Authenticated user sessions are managed via signed **HttpOnly** cookies containing JWT tokens.
 - Cookie attributes:
   - `HttpOnly: true` (prevents JavaScript token theft & XSS extraction).
-  - `SameSite: 'lax'` (CSRF protection).
+  - SameSite is strict in production and lax during local development.
   - `Secure: true` in production environment.
-  - `maxAge`: 7 days.
+  - Sign-in lasts up to seven days. Unchecking Remember me uses a session cookie.
 - Tokens are **never** stored in `localStorage` or `sessionStorage`.
 
 ### 3. Database Security & Transactions
@@ -93,7 +93,7 @@ NODE_ENV=development
 
 ### Healthcheck
 - `GET /api/health`
-  - Returns `{ "success": true, "message": "TrekIndia API is running." }`
+  - Returns server status and WebSocket and Kafka information.
 
 ### Authentication V1
 - `POST /api/auth/register`
@@ -109,7 +109,7 @@ NODE_ENV=development
 
 ### Treks API
 - `GET /api/treks`
-  - **Query Params**: `page`, `limit`, `state`, `district`, `difficulty`, `minRating`, `minDuration`, `maxDuration`, `minElevation`, `maxElevation`, `minDistance`, `maxDistance`, `season`, `sort`, `order`
+  - **Query Params**: `search`, `page`, `limit`, `state`, `district`, `difficulty`, `minRating`, `minDuration`, `maxDuration`, `minElevation`, `maxElevation`, `minDistance`, `maxDistance`, `season`, `sort`, `order`
   - **Returns**: Paginated list of treks with total count and page metadata.
 - `GET /api/treks/map`
   - **Returns**: Optimized lightweight list of coordinates, trek names, slugs, state, district, difficulty, rating for Leaflet map markers.
@@ -144,7 +144,7 @@ NODE_ENV=development
 
 - The single source of truth is PostgreSQL (`trekindia`).
 - **692 treks** across 27 Indian states and 248 districts are loaded dynamically via REST APIs.
-- Trek images remain blank/null by design until real assets are attached; neutral CSS placeholders prevent broken image icons.
+- Trail covers use illustrative local scenery. Verify photographs independently before identifying them as specific destinations.
 
 ---
 
@@ -166,6 +166,6 @@ npm install
 # Run backend in development mode with nodemon
 npm run dev
 
-# Run in production mode
+# Start the site with the current environment
 npm start
 ```

@@ -1,3 +1,4 @@
+import wsManager from '../websocket/wsServer.js';
 import * as profileService from '../services/profileService.js';
 import * as memoryMapService from '../services/memoryMapService.js';
 import { clearAuthCookie } from '../utils/cookies.js';
@@ -146,6 +147,7 @@ export async function deleteAccount(req, res, next) {
       return res.status(400).json({ success: false, message: 'Password is required to delete account.' });
     }
     await profileService.deleteUserAccount(req.user.user_id, password);
+    wsManager.disconnectUser(req.user.user_id);
     clearAuthCookie(res);
     return res.status(200).json({ success: true, message: 'Your account has been deleted.' });
   } catch (error) {

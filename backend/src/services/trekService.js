@@ -21,10 +21,10 @@ const ALLOWED_ORDERS = ['asc', 'desc'];
  * Build safe ORDER BY clause from user input
  */
 function buildOrderBy(sort, order) {
-  const field = ALLOWED_SORT_FIELDS[sort] || 't.trek_name';
+  const field = Object.hasOwn(ALLOWED_SORT_FIELDS, sort) ? ALLOWED_SORT_FIELDS[sort] : 't.trek_name';
   const dir   = ALLOWED_ORDERS.includes((order || '').toLowerCase()) ? order.toLowerCase() : 'asc';
   // Nulls last keeps treks with missing values at the bottom
-  return `${field} ${dir} NULLS LAST`;
+  return `${field} ${dir} NULLS LAST, t.trek_id ASC`;
 }
 
 /**
@@ -91,14 +91,28 @@ export async function getAllTreks(params = {}) {
     season,
     sort         = 'name',
     order        = 'asc',
-    status       = 'active',
+    search,
   } = params;
 
   const conditions = [];
   const values     = [];
   let   idx        = 1;
 
-  if (status)       { conditions.push(`t.status = $${idx++}`);           values.push(status); }
+  conditions.push("t.status = 'active'");
+  if (typeof search === 'string' && search.trim()) {
+    const pattern = '$' + idx++;
+    conditions.push(`(t.trek_name ILIKE ${pattern} OR s.state_name ILIKE ${pattern}
+      OR d.district_name ILIKE ${pattern} OR t.starting_point ILIKE ${pattern}
+      OR t.short_description ILIKE ${pattern} OR EXISTS (
+        SELECT 1 FROM trek_locations l WHERE l.trek_id = t.trek_id
+        AND (l.location_name ILIKE ${pattern} OR l.village ILIKE ${pattern})))`);
+    values.push('%' + search.trim().slice(0, 150).replace(/[\\%_]/g, '\\$&') + '%');
+  }
+  for (const number of [minRating, minDuration, maxDuration, minDistance, maxDistance, minElevation, maxElevation]) {
+    if (number && !Number.isFinite(Number(number))) {
+      throw Object.assign(new Error('Invalid numeric trek filter.'), { statusCode: 400 });
+    }
+  }
   if (state)        { conditions.push(`s.state_name ILIKE $${idx++}`);   values.push(state); }
   if (district)     { conditions.push(`d.district_name ILIKE $${idx++}`);values.push(district); }
   if (difficulty)   { conditions.push(`t.difficulty = $${idx++}`);       values.push(difficulty); }
@@ -166,6 +180,15 @@ export async function getMapTreks() {
       t.distance_km,
       t.best_time,
       t.duration_label,
+      t.duration_hours,
+      ARRAY_REMOVE(ARRAY[
+        CASE WHEN concat_ws(' ', t.trek_name, t.short_description, t.description) ~* 'snow|glacier' THEN 'snow' END,
+        CASE WHEN concat_ws(' ', t.trek_name, t.short_description, t.description) ~* 'camp' THEN 'camping' END,
+        CASE WHEN concat_ws(' ', t.trek_name, t.short_description, t.description) ~* 'family|families' THEN 'family' END,
+        CASE WHEN t.duration_label IN ('Half Day','1 Day','2 Days') OR (t.duration_label IS NULL AND t.duration_hours <= 16) THEN 'weekend' END,
+        CASE WHEN concat_ws(' ', t.trek_name, t.short_description, t.description) ~* 'river crossing' THEN 'river' END,
+        CASE WHEN concat_ws(' ', t.trek_name, t.short_description, t.description) ~* 'forest|jungle' THEN 'forest' END
+      ], NULL) AS tags,
       tl.latitude,
       tl.longitude
     FROM treks t
@@ -210,7 +233,7 @@ export async function searchTreks(q, limit = 20) {
  */
 export async function getTrekById(id) {
   const result = await query(
-    `${BASE_SELECT} WHERE t.trek_id = $1`,
+    `${BASE_SELECT} WHERE t.trek_id = $1 AND t.status = 'active'`,
     [parseInt(id)]
   );
   return result.rows[0] || null;
@@ -221,7 +244,7 @@ export async function getTrekById(id) {
  */
 export async function getTrekBySlug(slug) {
   const result = await query(
-    `${BASE_SELECT} WHERE t.slug = $1`,
+    `${BASE_SELECT} WHERE t.slug = $1 AND t.status = 'active'`,
     [slug]
   );
   return result.rows[0] || null;

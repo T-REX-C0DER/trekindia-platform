@@ -7,8 +7,8 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 export const AI_CONFIG = {
-  // Provider configuration (gemini, openai, local)
-  provider: process.env.AI_PROVIDER || 'gemini',
+  // Optional remote explanations must be enabled explicitly.
+  provider: process.env.AI_PROVIDER || 'local',
   
   gemini: {
     apiKey: process.env.GEMINI_API_KEY || '',

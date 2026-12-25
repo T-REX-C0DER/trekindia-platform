@@ -1,28 +1,4 @@
-/**
- * TrekIndia — VisionService
- * Thin adapter: wraps visualIntelligenceService.searchVisualIntelligence()
- * and maps its output to the TrekVision API response shape expected by
- * aiController.analyzeTrekVision and the frontend ai-ecosystem.js.
- *
- * Response shape (analyzeMountainImage):
- * {
- *   success: boolean,
- *   analysis: {
- *     summary: string,
- *     mountain_range: string,
- *     confidence_score: number,          // 0–1
- *     identified_peaks: string[],
- *     terrain: { type: string, trail_condition: string },
- *     snow_and_ice: { presence: boolean, coverage_percentage: number },
- *     safety_observations: string[],
- *   },
- *   suggested_treks: Array<{ trek_name, slug, state_name }>,
- *   is_confident_match: boolean,
- *   message: string,
- *   disclaimer: string,
- * }
- */
-
+// Present image retrieval results separately from unverified location and trail conditions.
 import crypto from 'crypto';
 import {
   searchVisualIntelligence
@@ -75,45 +51,6 @@ export function validateImageInput(base64Input, mimeType = 'image/jpeg') {
   return { cleanBase64: clean, hash, mimeType: finalMime };
 }
 
-// ─── Safety tips returned for every analysis ────────────────────────────────
-const SAFETY_BASE = [
-  'Check weather forecast 48 hours before departure.',
-  'Carry adequate hydration and high-energy snacks.',
-  'Acclimatise progressively — do not rush altitude gain.',
-  'Inform someone of your itinerary and expected return.',
-];
-
-// Extra tips for snowy / high-altitude terrain
-const SNOW_SAFETY = [
-  'Carry crampons and trekking poles for icy sections.',
-  'Watch for avalanche risk on steep open slopes.',
-];
-
-// ─── Terrain → trail-condition descriptions ──────────────────────────────────
-const TRAIL_CONDITION_MAP = {
-  'Alpine Snow': 'Snow-covered alpine trail — crampons recommended.',
-  'Glacial': 'Glacial terrain — advanced mountaineering skills required.',
-  'High Altitude Meadow': 'Well-defined meadow path with moderate incline.',
-  'Dense Forest': 'Forest trail — muddy after rain, watch for leeches.',
-  'Rocky Ridge': 'Exposed rocky ridge — sure footing essential.',
-  'Riverside Valley': 'Riverside path — stream crossings possible.',
-  'Arid Mountain': 'Dry, stony trail — sun protection critical.',
-};
-
-// ─── Main exported function ──────────────────────────────────────────────────
-
-/**
- * Analyse a mountain / trek photograph using the TrekIndia Visual Intelligence
- * pipeline and return a TrekVision-formatted result.
- *
- * @param {object} params
- * @param {string} params.imageBase64       - Base64-encoded image data
- * @param {string} [params.mimeType]        - MIME type (default: 'image/jpeg')
- * @param {string|null} [params.stateHint]  - Optional state filter hint
- * @param {boolean} [params.consentRetained]
- * @param {object|null} [params.geographicContext]
- * @returns {Promise<object>}  TrekVision response object
- */
 export async function analyzeMountainImage({
   imageBase64,
   mimeType = 'image/jpeg',
@@ -131,54 +68,13 @@ export async function analyzeMountainImage({
   });
 
   // ── 2. Extract top match and terrain data ────────────────────────────────
-  const topTrek = viResult.primary_destination
-    || (viResult.alternative_candidates?.length ? viResult.alternative_candidates[0] : null);
-
-  const archetype = viResult.detected_terrain?.archetype || 'Mountain Terrain';
-  const dominantFeatures = Array.isArray(viResult.detected_terrain?.dominant_features)
-    ? viResult.detected_terrain.dominant_features
-    : [];
-
-  // Confidence (0–1)
-  const confidenceScore = topTrek
-    ? Math.min(1, Math.max(0, topTrek.calibrated_score ?? 0.5))
-    : 0.35;
-
-  // ── 3. Determine terrain traits ──────────────────────────────────────────
-  const archetypeLower = archetype.toLowerCase();
-  const hasSnow = archetypeLower.includes('snow')
-    || archetypeLower.includes('glacial')
-    || archetypeLower.includes('alpine');
-
-  const trailCondition = TRAIL_CONDITION_MAP[archetype]
-    || (hasSnow
-      ? 'High-altitude snow terrain — experience required.'
-      : 'Natural mountain trail — trekking gear recommended.');
-
-  // ── 4. Build the analysis block ──────────────────────────────────────────
+  const topTrek = viResult.primary_destination;
   const summary = topTrek
-    ? `Visual characteristics match ${topTrek.name} (${topTrek.state || 'India'}). `
-      + `Terrain shows ${archetypeLower} features with `
-      + (dominantFeatures.length
-        ? dominantFeatures.slice(0, 3).join(', ') + '.'
-        : 'typical mountain landscape.')
-    : `${archetype} detected. No confident destination match found — `
-      + 'showing the most visually comparable trails.';
+    ? `This image resembles a reference for ${topTrek.name} (${topTrek.state || 'India'}).`
+    : 'No confident destination match. Any suggestions below are visually similar trails.';
+  const confidenceScore = topTrek?.calibrated_score ?? null;
+  const archetype = viResult.detected_terrain?.archetype || 'Unknown';
 
-  const mountainRange = topTrek
-    ? `${topTrek.state || 'Indian'} Himalayan Region`
-    : 'Indian Mountain Range';
-
-  const identifiedPeaks = dominantFeatures.slice(0, 4);
-  if (topTrek && !identifiedPeaks.includes(topTrek.name)) {
-    identifiedPeaks.unshift(topTrek.name);
-  }
-
-  const safetyObservations = hasSnow
-    ? [...SNOW_SAFETY, ...SAFETY_BASE]
-    : [...SAFETY_BASE];
-
-  // ── 5. Build suggested_treks list ─────────────────────────────────────────
   const allCandidates = [
     ...(viResult.primary_destination ? [viResult.primary_destination] : []),
     ...(Array.isArray(viResult.alternative_candidates) ? viResult.alternative_candidates : []),
@@ -200,22 +96,20 @@ export async function analyzeMountainImage({
     is_confident_match: viResult.is_confident_match,
     analysis: {
       summary,
-      mountain_range: mountainRange,
+      mountain_range: null,
+      state: topTrek?.state || null,
       confidence_score: confidenceScore,
-      identified_peaks: identifiedPeaks.slice(0, 4),
+      identified_peaks: [],
       terrain: {
         type: archetype,
-        trail_condition: trailCondition,
+        trail_condition: null
       },
-      snow_and_ice: {
-        presence: hasSnow,
-        coverage_percentage: hasSnow ? 60 : 0,
-      },
-      safety_observations: safetyObservations.slice(0, 5),
+      snow_and_ice: { presence: null, coverage_percentage: null },
+      safety_observations: ['Confirm the route and current conditions locally before travelling.'],
     },
     suggested_treks: suggestedTreks,
     message: viResult.message || (topTrek
-      ? `Identified ${topTrek.name} with ${Math.round(confidenceScore * 100)}% confidence.`
+      ? `Reference match for ${topTrek.name}.`
       : 'Could not confidently identify the destination from this image.'),
     disclaimer: viResult.disclaimer
       || 'TrekIndia Visual Intelligence uses multimodal landscape retrieval. '

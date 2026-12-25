@@ -7,7 +7,7 @@
   let currentUser = null;
   let authCheckPromise = null; // Store pending auth promise to avoid race conditions
 
-  const DEFAULT_AVATAR = 'https://api.dicebear.com/7.x/adventurer/svg?seed=trekindia&backgroundColor=2d6a4f';
+  const DEFAULT_AVATAR = '/whitebg_logo_processed.png';
 
   async function checkAuthStatus() {
     try {
@@ -52,13 +52,15 @@
       if (user.profile_image) {
         profileBtn.innerHTML = `
           <div style="width: 32px; height: 32px; border-radius: 50%; overflow: hidden; border: 2px solid #285D2A; box-shadow: 0 2px 6px rgba(0,0,0,0.12); display: flex; align-items: center; justify-content: center; background: #f0f4f1;">
-            <img src="${escapeHtml(user.profile_image)}" alt="${escapeHtml(user.full_name || user.username)}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\\'width:100%;height:100%;background:linear-gradient(135deg, #708238, #556B2F);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;\\'>${initial}</div>';" />
+            <img src="${escapeHtml(user.profile_image)}" alt="${escapeHtml(user.full_name || user.username)}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
           </div>
         `;
+        const image = profileBtn.querySelector('img');
+        image.onerror = () => { image.parentElement.textContent = initial; };
       } else {
         profileBtn.innerHTML = `
           <div style="width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, #708238, #556B2F); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; text-shadow: 0 1px 2px rgba(0,0,0,0.2); box-shadow: 0 2px 6px rgba(0,0,0,0.12);">
-            ${initial}
+            ${escapeHtml(initial)}
           </div>
         `;
       }
@@ -126,7 +128,7 @@
     const avatarHtml = user.profile_image
       ? `<img src="${escapeHtml(user.profile_image)}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1.5px solid #285D2A;" onerror="this.src='${DEFAULT_AVATAR}'" />`
       : `<div style="width: 38px; height: 38px; border-radius: 50%; background: #285D2A; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.95rem;">
-          ${(user.full_name || user.username || 'U').charAt(0).toUpperCase()}
+          ${escapeHtml((user.full_name || user.username || 'U').charAt(0).toUpperCase())}
         </div>`;
 
     menu.innerHTML = `
@@ -171,12 +173,15 @@
     if (logoutBtn) {
       logoutBtn.onclick = async function () {
         try {
-          await fetch('/api/auth/logout', {
+          const response = await fetch('/api/auth/logout', {
             method: 'POST',
             credentials: 'include'
           });
+          if (!response.ok) throw new Error('Sign-out unavailable');
+          try { localStorage.removeItem('trekindia_cached_user'); } catch {}
         } catch (err) {
-          console.error('Logout request failed:', err);
+          logoutBtn.textContent = 'Sign-out failed. Retry';
+          return;
         }
         menu.remove();
         window.location.reload();
@@ -244,8 +249,17 @@
   // Cross-tab and in-page user update listeners
   window.addEventListener('storage', (e) => {
     if (e.key === 'trekindia_cached_user') {
+      if (!e.newValue && currentUser) {
+        currentUser = null;
+        window.location.reload();
+        return;
+      }
       try {
         const u = JSON.parse(e.newValue);
+        if (currentUser && u && u.user_id !== currentUser.user_id) {
+          window.location.reload();
+          return;
+        }
         if (u) {
           currentUser = u;
           updateNavbarUI(currentUser);
@@ -263,12 +277,13 @@
   });
 
   document.addEventListener('DOMContentLoaded', () => {
-    authCheckPromise = checkAuthStatus();
+    authCheckPromise ??= checkAuthStatus();
     initCommunityLinkGuards();
   });
 
   window.TrekIndiaAuth = {
     checkAuthStatus,
+    ready: () => authCheckPromise ??= checkAuthStatus(),
     getUser: () => currentUser,
     updateCurrentUser,
     getAvatarUrl: (user) => (user && user.profile_image) ? user.profile_image : DEFAULT_AVATAR

@@ -1,3 +1,4 @@
+import { requestLink, redeemLink } from '../controllers/emailController.js';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import * as authController from '../controllers/authController.js';
@@ -18,6 +19,8 @@ const authLimiter = rateLimit({
 });
 
 // Authentication V1 Routes
+router.post('/email-link', authLimiter, requestLink);
+router.post('/redeem', authLimiter, redeemLink);
 router.post('/register', authLimiter, authController.register);
 router.post('/login', authLimiter, authController.login);
 router.post('/logout', authController.logout);

@@ -152,6 +152,9 @@ export async function getUserProfile(userId) {
  */
 export async function updateUserProfile(userId, data) {
   const { full_name, username, bio, location, website, profile_image, preferences } = data;
+  if (username !== undefined && (typeof username !== 'string' || !/^[a-zA-Z0-9_.-]{3,50}$/.test(username.trim()))) {
+    throw Object.assign(new Error('Use 3–50 letters, numbers, dots, underscores or hyphens.'), { statusCode: 400 });
+  }
 
   const client = await getClient();
   try {
@@ -179,17 +182,17 @@ export async function updateUserProfile(userId, data) {
            profile_image = COALESCE($4, profile_image),
            updated_at = CURRENT_TIMESTAMP
        WHERE user_id = $5`,
-      [full_name ? full_name.trim() : null, username ? username.trim() : null, bio, profile_image, userId]
+      [full_name ? full_name.trim() : null, username ? username.trim().toLowerCase() : null, bio, profile_image, userId]
     );
 
     // Update user_profiles table
     await client.query(
       `INSERT INTO user_profiles (user_id, location, website, preferences, updated_at)
-       VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
+       VALUES ($1, $2, $3, COALESCE($4::jsonb, '{}'::jsonb), CURRENT_TIMESTAMP)
        ON CONFLICT (user_id) DO UPDATE SET
          location = COALESCE(EXCLUDED.location, user_profiles.location),
          website = COALESCE(EXCLUDED.website, user_profiles.website),
-         preferences = COALESCE(EXCLUDED.preferences, user_profiles.preferences),
+         preferences = COALESCE($4::jsonb, user_profiles.preferences),
          updated_at = CURRENT_TIMESTAMP`,
       [userId, location, website, preferences ? JSON.stringify(preferences) : null]
     );
@@ -1015,7 +1018,7 @@ export async function getUserReviews(userId) {
  * Add or Edit Trek Review
  */
 export async function createOrUpdateReview(userId, { trek_id, rating, title, review_text }) {
-  if (!trek_id || !rating || !review_text) {
+  if (!trek_id || ![1, 2, 3, 4, 5].includes(Number(rating)) || typeof review_text !== 'string' || !review_text.trim() || review_text.length > 3000) {
     const err = new Error('Trek ID, rating and review text are required.');
     err.statusCode = 400;
     throw err;
@@ -1046,15 +1049,18 @@ export async function createOrUpdateReview(userId, { trek_id, rating, title, rev
  */
 export async function updateUserSettings(userId, settings) {
   const { email_notifications, push_notifications, dark_mode, privacy_level } = settings;
+  if (privacy_level != null && !['public', 'private'].includes(privacy_level)) {
+    throw Object.assign(new Error('Choose public or private trek history.'), { statusCode: 400 });
+  }
 
   await query(
     `INSERT INTO user_settings (user_id, email_notifications, push_notifications, dark_mode, privacy_level, updated_at)
      VALUES ($1, COALESCE($2, true), COALESCE($3, true), COALESCE($4, false), COALESCE($5, 'public'), CURRENT_TIMESTAMP)
      ON CONFLICT (user_id) DO UPDATE SET
-       email_notifications = COALESCE(EXCLUDED.email_notifications, user_settings.email_notifications),
-       push_notifications = COALESCE(EXCLUDED.push_notifications, user_settings.push_notifications),
-       dark_mode = COALESCE(EXCLUDED.dark_mode, user_settings.dark_mode),
-       privacy_level = COALESCE(EXCLUDED.privacy_level, user_settings.privacy_level),
+       email_notifications = COALESCE($2, user_settings.email_notifications),
+       push_notifications = COALESCE($3, user_settings.push_notifications),
+       dark_mode = COALESCE($4, user_settings.dark_mode),
+       privacy_level = COALESCE($5, user_settings.privacy_level),
        updated_at = CURRENT_TIMESTAMP`,
     [userId, email_notifications, push_notifications, dark_mode, privacy_level]
   );

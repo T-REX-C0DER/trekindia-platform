@@ -73,7 +73,7 @@ export async function login(req, res, next) {
 
     // Create session token and cookie
     const token = generateToken(user);
-    setAuthCookie(res, token);
+    setAuthCookie(res, token, req.body.remember !== false);
 
     return res.status(200).json({
       success: true,

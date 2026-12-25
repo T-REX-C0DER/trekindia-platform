@@ -5,13 +5,13 @@
 
 /* ─── 1. ROOT TOKENS ─────────────────────────── */
 :root {
-  --forest: #556B2F;
-  --olive: #708238;
+  --forest: #225b42;
+  --olive: #326c4d;
   --accent: #9CAF88;
   --bg: #F8F7F4;
   --white: #FFFFFF;
   --text: #1A1A1A;
-  --text-secondary: #707070;
+  --text-secondary: #59655e;
   --border: #E8E8E8;
   --surface: rgba(255, 255, 255, 0.74);
   --surface-strong: rgba(255, 255, 255, 0.9);
@@ -22,7 +22,7 @@
   --radius: 24px;
   --radius-sm: 14px;
   --transition: 0.36s cubic-bezier(0.16, 1, 0.3, 1);
-  --section-pad: 120px;
+  --section-pad: 88px;
   --container: 1280px;
   --navbar-h: 88px;
   --navbar-h-scrolled: 72px;
@@ -62,13 +62,7 @@ body.dark {
 html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-  display: none;
+  scroll-padding-top: 84px;
 }
 
 body {
@@ -722,7 +716,8 @@ body.dark .nav-mega-card {
 .hero {
   position: relative;
   min-height: 100vh;
-  padding: 170px 24px 120px;
+  min-height: 100svh;
+  padding: 122px 24px 62px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -761,7 +756,6 @@ body.dark .nav-mega-card {
 
 .hero-content {
   position: relative;
-  top: 50px;
   z-index: 1;
   text-align: center;
   max-width: 860px;
@@ -909,8 +903,8 @@ body.dark .nav-mega-card {
   font-size: clamp(16px, 2vw, 19px);
   color: rgba(255, 255, 255, 0.85);
   line-height: 1.7;
-  max-width: 680px;
-  margin-bottom: 36px;
+  max-width: 575px;
+  margin-bottom: 32px;
 }
 
 .break-desktop {
@@ -2841,7 +2835,7 @@ body.dark .tooltip-info {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1120px) {
   :root {
     --section-pad: 80px;
   }
@@ -2858,20 +2852,21 @@ body.dark .tooltip-info {
     display: none;
   }
 
-  .nav-actions {
-    display: none;
-  }
+  .navbar .nav-center { display: none; }
+  .navbar .nav-actions { margin-left: auto; }
 
   .mobile-menu-btn {
     display: flex;
   }
 
-  .mobile-menu.open {
+  .navbar .mobile-menu.open {
     display: flex;
     flex-direction: column;
     gap: 8px;
     padding: 16px 24px 24px;
-    background: rgba(255, 255, 255, 0.95);
+    max-height: calc(100dvh - 98px);
+    overflow-y: auto;
+    background: var(--white);
     backdrop-filter: blur(20px);
     border-top: 1px solid var(--border);
     border-radius: 0 0 24px 24px;
@@ -4996,3 +4991,100 @@ body.dark .page-btn.active {
   color: #0b0f0b;
   border-color: #9caf88;
 }
+/* Shared navigation and trail directory */
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #d78b2e; outline-offset: 3px; }
+.navbar .navbar-inner { padding: 5px 22px; min-height: 70px; gap: 12px; }
+.navbar .trekindia-brand { margin-right: 0; gap: 4px; }
+.navbar .brand-icon-wrap { width: 56px; height: 56px; }
+.navbar .brand-wordmark { display: inline-flex; font-size: 23px; }
+.navbar .nav-actions { margin-left: auto; }
+.navbar .nav-link { padding-inline: 10px; }
+.navbar .nav-icon-btn, .navbar .mobile-menu-btn { width: 40px; height: 40px; align-items: center; justify-content: center; }
+.navbar .mobile-menu-header { display: none !important; }
+.hero-overlay { background: linear-gradient(180deg, #061c142b, #03150ec4 100%), radial-gradient(ellipse at center, #021b1544, transparent 75%); }
+.hero-title em { color: #f4f8e7; letter-spacing: -.015em; }
+.hero-subtitle { color: #f5f7f3; text-wrap: balance; }
+.hero-ctas .btn-primary { background: #f1f8d2; color: #163524; }
+.hero-ctas .btn-primary:hover { background: #fff; }
+.hero .hero-stats { margin: 0; border: 0; box-shadow: none; background: none; backdrop-filter: none; padding: 0; }
+.hero-stats .stat-label { color: #eaeee8; font-size: 11px; }
+.hero-stats .stat-number { font-size: 26px; }
+.hero-stats .stat-item:hover .stat-label { text-decoration: underline; }
+.explore-section .section-header { margin-bottom: 18px; }
+.explore-options { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+.photo-search { min-width: 0; flex: 1; }
+.photo-search summary, #clearFilters, #offlineLibrary a { cursor: pointer; color: var(--forest); font-weight: 700; font-size: 14px; }
+.photo-search[open] #photoDiscoveryContainer { margin-top: 16px; }
+#clearFilters { padding: 9px; text-decoration: underline; }
+#offlineLibrary:not(:empty) { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.explore-controls-bar { padding: 14px; gap: 10px; }
+.explore-search-wrap { min-width: min(100%, 238px); }
+.explore-filters-group { min-width: 0; gap: 8px; }
+.explore-filters-group select { min-width: 0; max-width: 200px; text-overflow: ellipsis; }
+.trek-cards-grid { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.trek-card { min-width: 0; max-width: 460px; display: flex; flex-direction: column; }
+.trek-card-img-wrap { height: 176px; }
+.trail-cover { width: 100%; height: 100%; background: #27543e url('/Nature.jpg') center / cover; }
+.trail-cover[data-scene="camp"] { background-image: url('/community_gallery_1_1784286796919.png'); }
+.trail-cover[data-scene="ridge"] { background-image: url('/why_trekindia_1784286784839.png'); }
+.trail-cover[data-scene="alpine"] { background-image: url('/trek_roopkund_1784286741949.png'); }
+.trail-cover[data-scene="valley"] { background-image: url('/trek_valley_flowers_1784286752079.png'); }
+.trek-card-body { flex: 1; display: flex; flex-direction: column; padding: 18px; }
+.trek-card .trek-name { order: -1; font: 800 19px/1.3 Manrope, sans-serif; letter-spacing: -.02em; margin-bottom: 6px; }
+.trek-card .trek-footer { margin-top: auto; gap: 6px; }
+.trek-card .btn-explore-sm { flex-shrink: 0; }
+.trek-card .trek-key-metrics { flex-wrap: wrap; gap: 8px; }
+.trek-card .metric-label { display: none; }
+.trek-card .bookmark-btn.saved { background: #164b37; color: white; }
+.trek-card .bookmark-btn.saved svg { fill: currentColor; }
+#companySearch { display: block; margin: 24px auto; max-width: 480px; padding-left: 18px; }
+#companyList { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+#companyList .company-card { padding: 24px; align-items: flex-start; text-align: left; gap: 8px; }
+#companyList .company-name { margin: 0; }
+#companyList span { color: var(--text-secondary); font-size: 14px; }
+#viewAllCompaniesBtn { display: block; margin: 24px auto 0; }
+.trail-match { display: grid; text-align: left; padding: 14px 0; gap: 4px; font-size: 14px; border-bottom: 1px solid currentColor; }
+.trail-match strong { font-size: 18px; }
+.trail-match:hover strong { text-decoration: underline; }
+.fitness-timeline-item { cursor: pointer; }
+.fitness-timeline-item.completed .fitness-tl-activity { text-decoration: line-through; }
+body.dark :is(.photo-search summary, #clearFilters, #offlineLibrary a, .section-tag, .trek-state, .trek-name, .nav-link.active) { color: #bfdcaf; }
+@media (max-width: 1024px) {
+  .explore-filters-group { display: grid; width: 100%; grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .explore-filters-group select { width: 100%; max-width: none; }
+}
+@media (max-width: 680px) {
+  html { scroll-padding-top: 76px; }
+  .navbar, .navbar.scrolled { padding: 10px 12px; }
+  .navbar .navbar-inner, .navbar.scrolled .navbar-inner { padding: 5px 10px; gap: 2px; min-height: 56px; }
+  .navbar .brand-icon-wrap, .navbar.scrolled .brand-icon-wrap { height: 40px; width: 40px; }
+  .navbar .nav-actions { gap: 0; }
+  .navbar .brand-wordmark { font-size: 19px; }
+  .navbar .nav-actions .btn-primary { padding: 10px 14px; font-size: 13px; }
+  .hero { padding: 112px 16px 48px; }
+  .hero .hero-content { padding: 0; top: 0; }
+  .hero .hero-title { font-size: clamp(37px, 11.2vw, 60px); }
+  .hero-title em { font-size: clamp(48px, 14vw, 76px); }
+  .hero-subtitle { font-size: 15px; max-width: 360px; margin-bottom: 26px; }
+  .hero .hero-ctas { gap: 12px; margin-bottom: 34px; width: min(100%, 300px); }
+  .hero .hero-ctas a { width: 100%; padding: 14px; justify-content: center; }
+  .hero .hero-stats { display: flex; flex-wrap: nowrap; gap: 0; justify-content: center; }
+  .hero-stats .stat-item { padding: 0 16px; }
+  .hero-stats .stat-divider { display: block; }
+  .hero-stats .stat-label { font-size: 10px; }
+  .hero-stats .stat-number { font-size: 22px; }
+  .explore-filters-group { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .explore-filters-group select { padding: 11px 26px 11px 10px; background-position: right 9px center; font-size: 12px; }
+  .explore-controls-bar { padding: 10px; }
+  .explore-pagination { flex-wrap: wrap; }
+  .trek-card { max-width: none; }
+  .photo-search[open] { flex-basis: 100%; }
+  .explore-options:has(details[open]) { flex-wrap: wrap; }
+  .section { padding-block: 54px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}
+.gear-img + .gear-placeholder { display: none; }
+.trail-cover[data-scene="meadow"] { background-image: url('/trek_valley_flowers_1784286752079.png'); }

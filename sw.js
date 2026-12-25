@@ -1,87 +1,39 @@
-/**
- * TrekIndia — Service Worker (sw.js)
- * Caches core visual shells, styles, scripts, and serves offline trek guides seamlessly
- */
-
-const CACHE_NAME = 'trekindia-shell-v2';
-const STATIC_ASSETS = [
-  '/',
-  '/index.html',
-  '/trek-detail.html',
-  '/profile.html',
-  '/style.css',
-  '/map.css',
-  '/profile.css',
-  '/auth-client.js',
-  '/offline-storage.js',
-  '/whitebg_logo_processed.png',
-  '/darkbg_logo_processed.png',
-  '/Nature.jpg'
+// Only store public reader assets. Never cache account pages or API responses.
+const CACHE_NAME = 'trekindia-shell-v4';
+const reader = [
+  '/', '/index.html', '/trek-detail.html', '/style.css', '/map.css', '/auth.css', '/fonts.css',
+  '/trek-detail.css', '/ai-ecosystem.css', '/trek-detail.js', '/auth-client.js',
+  '/offline-storage.js', '/ai-ecosystem.js', '/main.js', '/map.js', '/trek-api.js',
+  '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',
+  '/vendor/leaflet.markercluster/leaflet.markercluster.js',
+  '/vendor/leaflet.markercluster/MarkerCluster.css', '/vendor/leaflet.markercluster/MarkerCluster.Default.css',
+  '/whitebg_logo_processed.png', '/darkbg_logo_processed.png', '/Nature.jpg',
+  '/fonts/manrope/manrope-latin-wght-normal.woff2',
+  '/fonts/instrument-serif/instrument-serif-latin-400-italic.woff2',
+  '/fonts/instrument-serif/instrument-serif-latin-400-normal.woff2'
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      console.log('[ServiceWorker] Pre-caching static assets');
-      return cache.addAll(STATIC_ASSETS).catch(err => {
-        console.warn('[ServiceWorker] Some pre-cache assets could not be loaded:', err);
-      });
-    }).then(() => self.skipWaiting())
-  );
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(reader)).then(() => self.skipWaiting()));
 });
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      );
-    }).then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys
+    .filter(key => key.startsWith('trekindia-shell-') && key !== CACHE_NAME)
+    .map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
-
-self.addEventListener('fetch', (event) => {
-  // Only handle GET requests
-  if (event.request.method !== 'GET') return;
-
+self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
-
-  // Network-first for dynamic API routes, with graceful fallback
-  if (url.pathname.startsWith('/api/')) {
-    event.respondWith(
-      fetch(event.request).catch(async () => {
-        // Return structured offline JSON response if network fails
-        return new Response(
-          JSON.stringify({
-            success: false,
-            offline: true,
-            message: 'You are currently offline. Accessing cached local guides.'
-          }),
-          { headers: { 'Content-Type': 'application/json' }, status: 503 }
-        );
-      })
-    );
-    return;
-  }
-
-  // Stale-while-revalidate for static assets
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache));
-        }
-        return networkResponse;
-      }).catch(() => {
-        // If offline and request is an HTML page, fallback to cached trek-detail or index
-        if (event.request.headers.get('accept')?.includes('text/html')) {
-          return caches.match(event.request).then(page => page || caches.match('/trek-detail.html'));
-        }
-      });
-
-      return cachedResponse || fetchPromise;
-    })
-  );
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin || !reader.includes(url.pathname)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      const response = await fetch(event.request);
+      if (response.ok && !response.redirected) {
+        await cache.put(url.pathname, response.clone()).catch(() => {});
+      }
+      return response;
+    } catch {
+      return await cache.match(url.pathname) || Response.error();
+    }
+  })());
 });
-

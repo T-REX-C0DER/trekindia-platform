@@ -1,0 +1,10 @@
+# Tested with Python 3.13 and CPU inference.
+numpy==2.4.4
+Pillow==11.1.0
+torch==2.15.0
+torchvision==0.29.2
+scikit-learn==1.8.0
+# Optional FastAPI service
+fastapi==0.115.6
+pydantic==2.10.4
+uvicorn==0.32.1

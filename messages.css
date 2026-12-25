@@ -4,9 +4,6 @@
  * Redesigned message layout, improved bubbles, delete UI, avatar system, and responsive design.
  */
 
-/* ─── Google Fonts ────────────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
-
 /* ─── Design Tokens ────────────────────────────────────────────────────────── */
 :root {
   /* TrekIndia Brand Colors */
@@ -86,7 +83,9 @@ body.messages-page {
   background: var(--msg-bg-app);
   color: var(--msg-text-primary);
   height: 100vh;
-  width: 100vw;
+  height: 100dvh;
+  width: 100%;
+  min-width: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1738,7 +1737,8 @@ body.messages-page {
   opacity: 0;
   pointer-events: none;
   transition: all 0.25s ease;
-  white-space: nowrap;
+  max-width: calc(100% - 24px);
+  overflow-wrap: anywhere;
 }
 
 .msg-toast.show {
@@ -1803,4 +1803,8 @@ body.messages-page {
   .msg-active-trek-badge { display: none; }
   .msg-content-wrap { max-width: 86%; }
   .msg-composer-container { padding: 8px 12px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .messages-page *, .messages-page { transition: none !important; animation: none !important; }
 }

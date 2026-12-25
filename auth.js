@@ -24,34 +24,42 @@ document.addEventListener('DOMContentLoaded', () => {
       subheading: 'Create an explorer account to unlock exclusive high-altitude trails, expedition planning & expert guides.'
     },
     'forgot-password': {
-      badge: 'RECOVERY UNAVAILABLE',
-      headline: 'Recovery Unavailable.',
-      subheading: 'Password recovery is not configured for this application yet.'
+      badge: 'ACCOUNT RECOVERY', headline: 'Forgot your password?',
+      subheading: 'Enter the address you used to create your account.'
     },
     'email-sent': {
-      badge: 'NO EMAIL SENT',
-      headline: 'No Email Was Sent.',
-      subheading: 'Password recovery is not available yet. No reset link was sent.'
+      badge: 'ACCOUNT EMAIL', headline: 'Check your inbox',
+      subheading: 'If your account is eligible, you’ll receive a link valid for 30 minutes.'
     },
     'reset-password': {
-      badge: 'RESET UNAVAILABLE',
-      headline: 'Reset Unavailable.',
-      subheading: 'Password reset is not configured. Your password has not been changed.'
+      badge: 'ACCOUNT RECOVERY', headline: 'Choose a new password',
+      subheading: 'Enter the new password twice to confirm it.'
     },
     'verify-email': {
-      badge: 'VERIFICATION UNAVAILABLE',
-      headline: 'Verification Unavailable.',
-      subheading: 'Email verification is not configured. No verification code can be checked.'
+      badge: 'ACCOUNT EMAIL', headline: 'Verify your email',
+      subheading: 'Confirm the email address for your TrekIndia account.'
     },
     'success': {
-      badge: 'ACTION NOT COMPLETED',
-      headline: 'Action Not Completed.',
-      subheading: 'This action is not available yet. No account changes were made.'
+      badge: 'ACCOUNT UPDATED', headline: 'All set',
+      subheading: 'Your account has been updated. Sign in to continue.'
     }
   };
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  let token = fragment.get('reset') || fragment.get('verify');
+  let purpose = fragment.has('verify') ? 'verify' : 'reset';
+  let completed = false;
+  if (token) history.replaceState(null, '', purpose === 'verify' ? '#verify-email' : '#reset-password');
+  function returnToSite() {
+    const destination = new URLSearchParams(location.search).get('redirect') || '/';
+    try {
+      const url = new URL(destination, location.origin);
+      location.assign(url.origin === location.origin ? url.href : '/');
+    } catch { location.assign('/'); }
+  }
 
   function navigateToView(viewId) {
-    if (!viewId) viewId = 'login';
+    if (!viewId || (viewId === 'success' && !completed)) viewId = 'login';
+    if (viewId === 'reset-password' && (!token || purpose !== 'reset')) viewId = 'forgot-password';
 
     // Hide all views
     views.forEach(v => v.classList.remove('active'));
@@ -281,81 +289,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupPasswordValidator('signup-password', 'signup-strength-bar', 'signup-strength-text', 'signup-checklist');
   setupPasswordValidator('reset-password-input', 'reset-strength-bar', 'reset-strength-text', 'reset-checklist');
 
-  // ─── 5. 6-DIGIT OTP INPUT CODE BOXES ───────────────────────────────────
-  const otpBoxes = document.querySelectorAll('.otp-box');
-  otpBoxes.forEach((box, idx) => {
-    box.addEventListener('input', (e) => {
-      const value = e.target.value;
-      if (value.length >= 1) {
-        box.value = value.charAt(value.length - 1);
-        if (idx < otpBoxes.length - 1) {
-          otpBoxes[idx + 1].focus();
-        }
-      }
-      checkOtpComplete();
-    });
-
-    box.addEventListener('keydown', (e) => {
-      if (e.key === 'Backspace' && !box.value && idx > 0) {
-        otpBoxes[idx - 1].focus();
-      }
-    });
-
-    box.addEventListener('paste', (e) => {
-      e.preventDefault();
-      const pasted = (e.clipboardData || window.clipboardData).getData('text').trim();
-      if (/^\d{6}$/.test(pasted)) {
-        pasted.split('').forEach((char, i) => {
-          if (otpBoxes[i]) otpBoxes[i].value = char;
-        });
-        otpBoxes[otpBoxes.length - 1].focus();
-        checkOtpComplete();
-      }
-    });
-  });
-
-  function checkOtpComplete() {
-    const code = Array.from(otpBoxes).map(b => b.value).join('');
-    const btn = document.getElementById('btn-verify-otp');
-    if (btn) {
-      btn.disabled = code.length !== 6;
-    }
-  }
-
-  // OTP Countdown Timer
-  let otpTimerSeconds = 59;
-  const timerDisplay = document.getElementById('resend-timer-display');
-  const resendBtn = document.getElementById('btn-resend-otp');
-
-  if (timerDisplay && resendBtn) {
-    const countdown = setInterval(() => {
-      if (otpTimerSeconds > 0) {
-        otpTimerSeconds--;
-        timerDisplay.textContent = `0:${otpTimerSeconds < 10 ? '0' : ''}${otpTimerSeconds}`;
-      } else {
-        clearInterval(countdown);
-        timerDisplay.textContent = '';
-        resendBtn.disabled = false;
-      }
-    }, 1000);
-
-    resendBtn.addEventListener('click', () => {
-      const verifyView = document.getElementById('view-verify-email');
-      if (verifyView) {
-        showFormError(verifyView, 'Email verification is not available yet. No code was sent.');
-      }
-    });
-  }
-
-  const resendLinkBtn = document.getElementById('btn-resend-link');
-  if (resendLinkBtn) {
-    resendLinkBtn.addEventListener('click', () => {
-      const emailSentView = document.getElementById('view-email-sent');
-      if (emailSentView) {
-        showFormError(emailSentView, 'Password recovery is not available yet. No email was sent.');
-      }
-    });
-  }
+  document.getElementById('btn-resend-link').onclick = () => navigateToView(purpose === 'verify' ? 'verify-email' : 'forgot-password');
 
   // ─── 6. BUTTON RIPPLE EFFECT & FORM SUBMISSIONS ────────────────────────
   document.querySelectorAll('.btn-cta-primary').forEach(btn => {
@@ -386,7 +320,7 @@ document.addEventListener('DOMContentLoaded', () => {
       errorBox.style.cssText = 'background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #ef4444; padding: 12px 16px; border-radius: 12px; font-size: 0.85rem; margin-bottom: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; backdrop-filter: blur(10px);';
       form.insertBefore(errorBox, form.firstChild);
     }
-    errorBox.innerHTML = `<span style="font-size: 1.1rem; line-height: 1;">⚠️</span> <span>${message}</span>`;
+    errorBox.textContent = message;
     errorBox.style.display = 'flex';
   }
 
@@ -427,14 +361,13 @@ document.addEventListener('DOMContentLoaded', () => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify({ email, password })
+          body: JSON.stringify({ email, password, remember: document.getElementById('remember-me').checked })
         });
 
         const data = await response.json();
 
         if (response.ok && data.success) {
-          const redirectUrl = new URLSearchParams(window.location.search).get('redirect') || 'index.html';
-          window.location.href = redirectUrl;
+          returnToSite();
         } else {
           showFormError(loginForm, data.message || 'Invalid email or password.');
         }
@@ -497,8 +430,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await response.json();
 
         if (response.ok && data.success) {
-          const redirectUrl = new URLSearchParams(window.location.search).get('redirect') || 'index.html';
-          window.location.href = redirectUrl;
+          returnToSite();
         } else {
           showFormError(signupForm, data.message || 'Registration failed.');
         }
@@ -513,29 +445,46 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Do not report recovery or reset as successful until the backend supports it.
-  ['form-forgot', 'form-reset'].forEach((formId) => {
-    const form = document.getElementById(formId);
-    if (!form) return;
-    const unavailableMessage = formId === 'form-forgot'
-      ? 'Password recovery is not available yet. No email was sent.'
-      : 'Password reset is not available yet. No password was changed.';
-
-    form.addEventListener('submit', (e) => {
+  for (const id of ['forgot', 'reset', 'verify']) {
+    const form = document.getElementById('form-' + id);
+    const button = form.querySelector('button[type="submit"]');
+    if (id === 'verify' && token && purpose === 'verify') {
+      document.getElementById('verify-email').disabled = true;
+      document.getElementById('verify-email').hidden = true;
+      button.textContent = 'Confirm verification';
+    }
+    form.onsubmit = async e => {
       e.preventDefault();
-      showFormError(form, unavailableMessage);
-    });
-  });
-
-  // Keep the unimplemented verification screen from accepting arbitrary codes.
-  const verifyBtn = document.getElementById('btn-verify-otp');
-  if (verifyBtn) {
-    verifyBtn.addEventListener('click', () => {
-      const verifyView = document.getElementById('view-verify-email');
-      if (verifyView) {
-        showFormError(verifyView, 'Email verification is not available yet. The code was not verified.');
-      }
-    });
+      clearFormError(form);
+      const redeem = id === 'reset' || (id === 'verify' && token && purpose === 'verify');
+      purpose = id === 'verify' ? 'verify' : 'reset';
+      const body = { purpose };
+      if (redeem) {
+        body.token = token;
+        if (id === 'reset') {
+          body.password = document.getElementById('reset-password-input').value;
+          if (body.password !== document.getElementById('reset-password-confirm').value) {
+            return showFormError(form, 'The passwords do not match.');
+          }
+        }
+      } else body.email = document.getElementById(id + '-email').value;
+      button.disabled = true;
+      try {
+        const res = await fetch('/api/auth/' + (redeem ? 'redeem' : 'email-link'), {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        });
+        const result = await res.json();
+        if (!result.success) return showFormError(form, result.message);
+        if (redeem) {
+          token = null;
+          completed = true;
+          form.reset();
+        }
+        navigateToView(redeem ? 'success' : 'email-sent');
+      } catch {
+        showFormError(form, 'Could not connect. Please try again.');
+      } finally { button.disabled = false; }
+    };
   }
 
   // ─── 7. ANIMATED PARTICLES CANVAS FOR AURORA STARS & SNOW DUST ─────────

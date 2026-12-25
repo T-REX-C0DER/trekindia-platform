@@ -10,11 +10,7 @@
   <meta name="keywords"
     content="TrekIndia community, trekking India, Himalayan trekkers, trek routes, find trekking partners, trail stories, outdoor social network" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet" />
+  <link rel="stylesheet" href="/fonts.css" />
 
   <!-- Base TrekIndia Stylesheet & Navbar -->
   <link rel="stylesheet" href="style.css" />
@@ -67,13 +63,7 @@
       <div class="nav-center">
         <ul class="nav-links" role="list">
           <li class="nav-item">
-            <a href="index.html#treks" class="nav-link">Explore</a>
-            <div class="nav-mega-menu" aria-label="Explore menu">
-              <div class="nav-mega-card"><strong>Seasonal Picks</strong><span>Valley of Flowers • Hampta Pass</span></div>
-              <div class="nav-mega-card"><strong>Weekend Escapes</strong><span>3–5 day treks near major cities</span></div>
-              <div class="nav-mega-card"><strong>Hidden Gems</strong><span>Low-traffic routes with big views</span></div>
-              <div class="nav-mega-card"><strong>Live Weather</strong><span>Realtime forecasts for every route</span></div>
-            </div>
+            <a href="index.html#explore-all" class="nav-link">Explore</a>
           </li>
           <li class="nav-item"><a href="index.html#states" class="nav-link">Destinations</a></li>
           <li class="nav-item"><a href="index.html#companies" class="nav-link">Companies</a></li>
@@ -178,7 +168,7 @@
           </div>
         </a>
       </div>
-      <a href="index.html#treks" class="mobile-nav-link">Explore</a>
+      <a href="index.html#explore-all" class="mobile-nav-link">Explore</a>
       <a href="index.html#states" class="mobile-nav-link">Destinations</a>
       <a href="index.html#companies" class="mobile-nav-link">Companies</a>
       <a href="/community" class="mobile-nav-link active" style="color: var(--olive); font-weight: 700;">Community</a>
@@ -231,7 +221,7 @@
           <span>Log In to Continue</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </a>
-        <a href="auth.html#signup?redirect=/community" class="btn-gate-secondary" id="gateSignupBtn">
+        <a href="auth.html?redirect=/community#signup" class="btn-gate-secondary" id="gateSignupBtn">
           Create Account
         </a>
       </div>
@@ -245,7 +235,7 @@
     <!-- ─── 1. COMMUNITY LEFT SIDEBAR ──────────────────────────────────────── -->
     <aside class="community-sidebar" id="communitySidebar">
       <div class="sidebar-brand-subhead">
-        <span class="community-tag-badge">Twilight Trek Community</span>
+        <span class="community-tag-badge">Trail community</span>
       </div>
 
       <nav class="community-nav-menu" role="tablist">
@@ -322,22 +312,7 @@
           <p class="community-tagline">
             Share the trail. Meet the trekkers. Discover the adventure.
           </p>
-          <div class="community-stats-bar">
-            <div class="comm-stat-pill">
-              <span class="stat-num">14.8k</span>
-              <span class="stat-lbl">Active Trekkers</span>
-            </div>
-            <div class="comm-stat-pill">
-              <span class="stat-num">3,420</span>
-              <span class="stat-lbl">Routes Shared</span>
-            </div>
-            <div class="comm-stat-pill">
-              <span class="stat-num">180+</span>
-              <span class="stat-lbl">Himalayan Passes</span>
-            </div>
-          </div>
         </div>
-
         <div class="banner-cta-group">
           <button class="btn-banner-find" id="heroFindTrekkersBtn">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -354,7 +329,7 @@
       <section class="community-stories-section" aria-label="Trekker Stories">
         <div class="stories-scroll-container" id="storiesContainer">
           <!-- "Your Story" Item with (+) -->
-          <div class="story-bubble your-story" id="addStoryTriggerBtn">
+          <button type="button" class="story-bubble your-story" id="addStoryTriggerBtn">
             <div class="story-avatar-wrap">
               <div class="story-avatar-inner" id="yourStoryAvatar">
                 <span>+</span>
@@ -362,7 +337,18 @@
               <div class="story-plus-badge">+</div>
             </div>
             <span class="story-username">Your Story</span>
-          </div>
+          </button>
+          <dialog id="storyUpload" aria-labelledby="storyHeading">
+            <form id="storyForm">
+              <h2 id="storyHeading">Share a story</h2>
+              <p>Visible in the community for 24 hours.</p>
+              <label>Photo up to 5 MB<input id="storyPhoto" type="file" accept="image/jpeg,image/webp,image/png" required></label>
+              <label>Caption<input id="storyCaption" maxlength="200" placeholder="Add a short note"></label>
+              <span role="status" id="storyStatus"></span>
+              <button class="btn-banner-create" type="submit" id="publishStory">Publish story</button>
+              <button type="button" id="cancelStory">Cancel</button>
+            </form>
+          </dialog>
 
           <!-- Dynamic Stories Loaded by JS -->
           <div class="stories-list" id="storiesList">
@@ -394,6 +380,8 @@
       <section class="community-posts-stream" id="postsStream">
         <!-- Dynamic posts will be rendered here -->
       </section>
+
+      <button type="button" id="morePosts" hidden>Load more posts</button>
 
       <!-- Find Trekkers Directory View Container (Hidden by default, shown on tab change) -->
       <section class="community-trekkers-view" id="trekkersView" style="display: none;">
@@ -569,8 +557,8 @@
           <div class="upload-dropzone" id="uploadDropzone">
             <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="var(--olive)" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
             <p class="dropzone-prompt"><strong>Click to upload</strong> or drag and drop photos</p>
-            <span class="dropzone-hint">PNG, JPG, WEBP up to 10MB each</span>
-            <input type="file" id="postImageInput" multiple accept="image/*" style="display: none;" />
+            <span class="dropzone-hint">PNG, JPG, WEBP up to 10 MB in total</span>
+            <input type="file" id="postImageInput" multiple accept="image/png,image/jpeg,image/webp" style="display: none;" />
           </div>
 
           <!-- Upload Previews -->
@@ -694,11 +682,7 @@
 
       <!-- Story Quick Reply Footer -->
       <div class="story-quick-reply-bar">
-        <input type="text" id="storyReplyInput" placeholder="Reply to this trekker..." />
-        <button class="btn-story-like" id="storyLikeBtn" title="Like Story">❤️</button>
-        <button class="btn-story-send" id="storySendReplyBtn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-        </button>
+        <a id="storyMessage" style="color:white; font-weight:700">Message this trekker →</a>
       </div>
     </div>
   </div>
@@ -864,6 +848,7 @@
 
   <!-- Scripts -->
   <script src="auth-client.js"></script>
+  <script src="trail-picker.js"></script>
   <script src="community.js"></script>
 </body>
 

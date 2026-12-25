@@ -8,11 +8,7 @@
   <meta name="description"
     content="Connect and message with verified trekkers, coordinate Himalayan expeditions, share trail routes, and stay connected in real-time." />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
-    rel="stylesheet" />
+  <link rel="stylesheet" href="/fonts.css" />
 
   <!-- Base Styles & Dedicated Messaging Styles -->
   <link rel="stylesheet" href="style.css" />
@@ -95,7 +91,7 @@
       </a>
 
       <a href="auth.html" class="msg-user-avatar-wrap" id="msgNavUserAvatarLink" title="My Profile">
-        <img src="https://api.dicebear.com/7.x/adventurer/svg?seed=trekindia&backgroundColor=2d6a4f" alt="User Profile" class="msg-user-avatar-img" id="msgNavUserAvatar" />
+        <img src="/whitebg_logo_processed.png" alt="User Profile" class="msg-user-avatar-img" id="msgNavUserAvatar" />
       </a>
     </div>
   </header>
@@ -158,7 +154,7 @@
         </button>
 
         <div class="msg-chat-head-avatar-wrap">
-          <img src="https://api.dicebear.com/7.x/adventurer/svg?seed=trekindia&backgroundColor=2d6a4f" alt="Avatar" class="msg-chat-head-avatar" id="chatHeadAvatar" />
+          <img src="/whitebg_logo_processed.png" alt="Avatar" class="msg-chat-head-avatar" id="chatHeadAvatar" />
           <span class="msg-chat-head-status-dot" id="chatHeadOnlineDot"></span>
         </div>
 
@@ -320,7 +316,7 @@
       </header>
       <div class="msg-modal-search-box">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" id="shareTrekSearchInput" placeholder="Search Himalayan routes & peaks..." />
+        <input type="text" id="shareTrekSearchInput" placeholder="Search routes by name or region…" />
       </div>
       <div class="msg-trek-picker-list" id="shareTrekList">
         <!-- Rendered Treks -->
@@ -346,6 +342,7 @@
 
   <!-- Auth Client & Messaging Engine Logic -->
   <script src="auth-client.js"></script>
+  <script src="trail-picker.js"></script>
   <script src="messages.js"></script>
 </body>
 

@@ -143,9 +143,9 @@
 
     // Verify session
     try {
-      const user = await window.TrekIndiaAuth.checkAuthStatus();
+      const user = await window.TrekIndiaAuth.ready();
       if (!user) {
-        window.location.href = 'auth.html';
+        window.location.href = 'auth.html?redirect=' + encodeURIComponent('/profile' + location.hash);
         return;
       }
       
@@ -153,7 +153,7 @@
       await loadProfileData();
     } catch (err) {
       console.error('Session verification error:', err);
-      window.location.href = 'auth.html';
+      window.location.href = 'auth.html?redirect=' + encodeURIComponent('/profile' + location.hash);
     }
   }
 
@@ -169,7 +169,7 @@
 
       if (!response.ok) {
         if (response.status === 401) {
-          window.location.href = 'auth.html';
+          window.location.href = 'auth.html?redirect=' + encodeURIComponent('/profile' + location.hash);
           return;
         }
         throw new Error('Failed to load profile data.');
@@ -282,7 +282,7 @@
             <div class="empty-state-icon">🥾</div>
             <div class="empty-state-title">Your first trail is waiting.</div>
             <div class="empty-state-text">Explore India's summits and log your completed treks.</div>
-            <a href="index.html#treks" class="btn-primary-sm">Explore Treks</a>
+            <a href="index.html#explore-all" class="btn-primary-sm">Explore Treks</a>
           </div>
         `;
       }
@@ -328,7 +328,7 @@
             <div class="empty-state-icon">🏔️</div>
             <div class="empty-state-title">No completed treks found</div>
             <div class="empty-state-text">You haven't logged any ${myTreksDifficulty !== 'All' ? myTreksDifficulty : ''} treks yet.</div>
-            <a href="index.html#treks" class="btn-primary-sm">Explore Treks</a>
+            <a href="index.html#explore-all" class="btn-primary-sm">Explore Treks</a>
           </div>
         `;
       }
@@ -353,7 +353,7 @@
             <div class="empty-state-icon">🔖</div>
             <div class="empty-state-title">No saved trails yet.</div>
             <div class="empty-state-text">Bookmark trails you want to explore later.</div>
-            <a href="index.html#treks" class="btn-primary-sm">Explore Treks</a>
+            <a href="index.html#explore-all" class="btn-primary-sm">Explore Treks</a>
           </div>
         `;
       }
@@ -378,7 +378,7 @@
             <div class="empty-state-icon">✨</div>
             <div class="empty-state-title">Your next adventure is waiting.</div>
             <div class="empty-state-text">Start building your trekking wishlist today.</div>
-            <a href="index.html#treks" class="btn-primary-sm">Explore Treks</a>
+            <a href="index.html#explore-all" class="btn-primary-sm">Explore Treks</a>
           </div>
         `;
       }
@@ -419,7 +419,7 @@
             <div class="empty-state-card" style="grid-column: 1 / -1;">
               <div class="empty-state-icon">🏔️</div>
               <div class="empty-state-title">Complete your first trek to earn a Trek Badge.</div>
-              <a href="index.html#treks" class="btn-primary-sm">Explore Treks</a>
+              <a href="index.html#explore-all" class="btn-primary-sm">Explore Treks</a>
             </div>`;
         }
       }
@@ -674,7 +674,7 @@
 
   // 15B. Avatar Picker Functions
   function updateAvatarPreview(url) {
-    const fallback = 'https://api.dicebear.com/7.x/adventurer/svg?seed=trekindia&backgroundColor=2d6a4f';
+    const fallback = '/whitebg_logo_processed.png';
     if (DOM.editAvatarPreviewImg) {
       DOM.editAvatarPreviewImg.src = url || fallback;
       DOM.editAvatarPreviewImg.onerror = () => {
@@ -816,18 +816,58 @@
       }
     });
 
+    DOM.formAccountDetails.onsubmit = async event => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector('button');
+      button.disabled = true;
+      try {
+        const res = await fetch('/api/profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: DOM.settingUsername.value.trim() }) });
+        const data = await res.json();
+        if (!data.success) return showToast(data.message || 'Username could not be saved.');
+        window.TrekIndiaAuth.updateCurrentUser(data.user);
+        currentUserProfile = data;
+        renderProfileHeader(data.user);
+        populateSettingsForm(data.user);
+        showToast('Username saved.');
+      } catch { showToast('Could not save your username. Please try again.'); }
+      finally { button.disabled = false; }
+    };
+    for (const id of ['toggleEmailNotif', 'togglePublicProfile']) {
+      const input = document.getElementById(id);
+      input.onchange = async () => {
+        const setting = id === 'togglePublicProfile' ? { privacy_level: input.checked ? 'public' : 'private' }
+          : { email_notifications: input.checked };
+        input.disabled = true;
+        try {
+          const res = await fetch('/api/profile/preferences', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(setting) });
+          if (!res.ok) throw new Error();
+          showToast('Preference saved.');
+        } catch {
+          input.checked = !input.checked;
+          showToast('Could not save this preference. Try again.');
+        } finally { input.disabled = false; }
+      };
+    }
+
     // Share Profile Modal Trigger
     DOM.btnShareProfile.addEventListener('click', () => {
-      const shareUrl = `${window.location.origin}/profile`;
+      if (!currentUserProfile?.user?.user_id) return showToast('Please wait for your profile to load.');
+      const shareUrl = location.origin + '/community?trekker=' + currentUserProfile.user.user_id;
       DOM.shareProfileUrlInput.value = shareUrl;
       DOM.shareProfileModal.classList.add('active');
     });
 
     DOM.btnCloseShareModal.addEventListener('click', () => DOM.shareProfileModal.classList.remove('active'));
     
-    DOM.btnCopyShareUrl.addEventListener('click', () => {
+    DOM.btnCopyShareUrl.addEventListener('click', async () => {
       DOM.shareProfileUrlInput.select();
-      navigator.clipboard.writeText(DOM.shareProfileUrlInput.value);
+      try {
+        await navigator.clipboard.writeText(DOM.shareProfileUrlInput.value);
+      } catch {
+        showToast('Copy the selected link manually.');
+        return;
+      }
       showToast('Profile link copied to clipboard.');
       DOM.shareProfileModal.classList.remove('active');
     });
@@ -1093,6 +1133,12 @@
   function populateSettingsForm(user) {
     DOM.settingEmail.value = user.email || '';
     DOM.settingUsername.value = user.username || '';
+    document.getElementById('verifyProfileEmail').hidden = Boolean(user.is_verified);
+    const email = document.getElementById('toggleEmailNotif');
+    const history = document.getElementById('togglePublicProfile');
+    email.checked = user.settings.email_notifications;
+    history.checked = user.settings.privacy_level === 'public';
+    email.disabled = history.disabled = false;
   }
 
   // 20. Dark Mode Toggle (Profile Settings)

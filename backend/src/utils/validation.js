@@ -29,25 +29,7 @@ export function validateRegistrationInput({ full_name, username, email, password
     }
   }
 
-  if (!password || typeof password !== 'string') {
-    errors.push('Password is required.');
-  } else {
-    if (password.length < 8) {
-      errors.push('Password must be at least 8 characters long.');
-    }
-    if (!/[A-Z]/.test(password)) {
-      errors.push('Password must contain at least one uppercase letter.');
-    }
-    if (!/[a-z]/.test(password)) {
-      errors.push('Password must contain at least one lowercase letter.');
-    }
-    if (!/[0-9]/.test(password)) {
-      errors.push('Password must contain at least one number.');
-    }
-    if (!/[^A-Za-z0-9]/.test(password)) {
-      errors.push('Password must contain at least one special character.');
-    }
-  }
+  validatePassword(password, errors);
 
   if (confirm_password !== undefined && password !== confirm_password) {
     errors.push('Password confirmation does not match.');
@@ -88,4 +70,26 @@ export function normalizeRegistrationData({ full_name, username, email }) {
     username: username ? username.trim().toLowerCase() : '',
     email: email ? email.trim().toLowerCase() : ''
   };
+}
+
+export function validatePassword(password, errors) {
+  if (!password || typeof password !== 'string') {
+    errors.push('Password is required.');
+  } else {
+    if (password.length < 8) {
+      errors.push('Password must be at least 8 characters long.');
+    }
+    if (!/[A-Z]/.test(password)) {
+      errors.push('Password must contain at least one uppercase letter.');
+    }
+    if (!/[a-z]/.test(password)) {
+      errors.push('Password must contain at least one lowercase letter.');
+    }
+    if (!/[0-9]/.test(password)) {
+      errors.push('Password must contain at least one number.');
+    }
+    if (!/[^A-Za-z0-9]/.test(password)) {
+      errors.push('Password must contain at least one special character.');
+    }
+  }
 }

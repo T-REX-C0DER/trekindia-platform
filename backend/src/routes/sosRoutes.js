@@ -21,7 +21,7 @@ const sosLimiter = rateLimit({
 
 // Incidents
 router.post('/incidents', sosLimiter, authMiddleware, sosController.reportIncident);
-router.get('/incidents/:id', authMiddleware, sosController.getIncident);
+router.get('/incidents/:id', requireAuth, sosController.getIncident);
 
 // Trusted Contacts
 router.get('/contacts', requireAuth, sosController.getContacts);

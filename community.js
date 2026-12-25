@@ -27,7 +27,7 @@
     selectedPostForComments: null,
     replyingToCommentId: null,
     createPostData: {
-      type: 'experience',
+      post_type: 'experience',
       images: [],
       caption: '',
       trek_name: '',
@@ -40,16 +40,7 @@
       hashtags: ''
     },
     createPostStep: 1,
-    availableTreks: [
-      { id: 1, name: 'Kedarkantha Trek', slug: 'kedarkantha', altitude: '3,810m', difficulty: 'Easy–Moderate', duration: '6 Days', state: 'Uttarakhand', image: 'https://images.unsplash.com/photo-1626015365107-338c45028f39?w=600&q=80' },
-      { id: 2, name: 'Hampta Pass', slug: 'hampta-pass', altitude: '4,287m', difficulty: 'Advanced', duration: '5 Days', state: 'Himachal Pradesh', image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600&q=80' },
-      { id: 3, name: 'Valley of Flowers', slug: 'valley-of-flowers', altitude: '3,858m', difficulty: 'Easy', duration: '6 Days', state: 'Uttarakhand', image: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=600&q=80' },
-      { id: 4, name: 'Roopkund Mystery Lake', slug: 'roopkund', altitude: '5,029m', difficulty: 'Hard', duration: '8 Days', state: 'Uttarakhand', image: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&q=80' },
-      { id: 5, name: 'Rajmachi Fort Trek', slug: 'rajmachi-fort', altitude: '820m', difficulty: 'Moderate', duration: '2 Days', state: 'Maharashtra', image: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600&q=80' },
-      { id: 6, name: 'Harishchandragad', slug: 'harishchandragad', altitude: '1,422m', difficulty: 'Moderate–Hard', duration: '2 Days', state: 'Maharashtra', image: 'https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=600&q=80' },
-      { id: 8, name: 'Sandakphu Phalut Peak', slug: 'sandakphu-phalut', altitude: '3,636m', difficulty: 'Hard', duration: '6 Days', state: 'West Bengal', image: 'https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=600&q=80' },
-      { id: 9, name: 'Pin Parvati Pass', slug: 'pin-parvati', altitude: '5,319m', difficulty: 'Extreme Expedition', duration: '11 Days', state: 'Himachal Pradesh', image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=600&q=80' }
-    ]
+    availableTreks: []
   };
 
   // ─── 1. INITIALIZATION & AUTH GUARD ─────────────────────────────────────────
@@ -59,7 +50,7 @@
     initMobileMenu();
 
     // Check Auth Status
-    const user = await checkAuthentication();
+    const user = await window.TrekIndiaAuth.ready();
     if (!user) {
       // User is NOT logged in: Show the private community gateway and block data load
       showAuthGateway();
@@ -78,6 +69,15 @@
     // Handle URL hash / tab parameter routing
     const hashTab = window.location.hash.replace(/^#/, '');
     const urlParams = new URLSearchParams(window.location.search);
+    const postId = urlParams.get('post') || hashTab.match(/^post-(\d+)$/)?.[1];
+    if (/^\d+$/.test(postId)) state.sharedPost = postId;
+    const shared = urlParams.get('trekker');
+    if (/^\d+$/.test(shared)) openTrekkerProfile(shared);
+    loadTrailPicker().then(rows => {
+      state.availableTreks = rows;
+      const search = document.getElementById('postTrekSearchInput');
+      if (search?.value) search.dispatchEvent(new Event('input'));
+    }).catch(() => showToast('Trail list unavailable. Reload to try again.'));
     const initialTab = urlParams.get('tab') || hashTab;
     const validTabs = ['feed', 'explore', 'trending', 'following', 'my-treks', 'saved', 'trekkers'];
 
@@ -111,28 +111,14 @@
     });
   }
 
-  async function checkAuthentication() {
-    try {
-      const res = await fetch('/api/auth/me', {
-        credentials: 'include',
-        headers: { 'Accept': 'application/json' }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && data.user) {
-          return data.user;
-        }
-      }
-    } catch (err) {
-      console.warn('Auth check error:', err);
-    }
-    return null;
-  }
 
   function showAuthGateway() {
     const gateway = document.getElementById('authGateOverlay');
     if (gateway) {
       gateway.style.display = 'flex';
+      const redirect = encodeURIComponent(location.pathname + location.search + location.hash);
+      document.getElementById('gateLoginBtn').href = '/auth.html?redirect=' + redirect + '&message=community_required';
+      document.getElementById('gateSignupBtn').href = '/auth.html?redirect=' + redirect + '#signup';
     }
     const container = document.getElementById('communityAppContainer');
     if (container) {
@@ -283,6 +269,9 @@
     const trekTagEl = document.getElementById('storyViewerTrekTag');
     const segmentsContainer = document.getElementById('storyProgressSegments');
 
+    const reply = document.getElementById('storyMessage');
+    reply.hidden = String(story.user_id) === String(state.currentUser.user_id);
+    reply.href = '/messages?user=' + story.user_id;
     if (avatarEl) avatarEl.src = story.user.avatar;
     if (nameEl) nameEl.textContent = story.user.full_name;
     if (timeEl) timeEl.textContent = slide.created_at || 'Just now';
@@ -363,8 +352,11 @@
   }
 
   // ─── 4. POSTS & FEED LOGIC ──────────────────────────────────────────────────
-  async function loadPosts() {
-    showFeedSkeleton(true);
+  async function loadPosts(append = false) {
+    const request = state.feedRequest = Symbol();
+    const more = document.getElementById('morePosts');
+    more.hidden = true;
+    if (!append) showFeedSkeleton(true);
     const stream = document.getElementById('postsStream');
     const emptyState = document.getElementById('feedEmptyState');
     const errorState = document.getElementById('feedErrorState');
@@ -373,6 +365,8 @@
 
     try {
       let url = `/api/community/posts?tab=${state.currentTab}`;
+      if (append === true) url += '&offset=' + state.posts.length;
+      if (state.sharedPost) url += '&post_id=' + state.sharedPost;
       if (state.currentTag) url += `&tag=${encodeURIComponent(state.currentTag)}`;
       if (state.currentTrekId) url += `&trek_id=${state.currentTrekId}`;
 
@@ -382,19 +376,26 @@
       }
       const data = await res.json();
 
+      if (request !== state.feedRequest) return;
       if (data.success && Array.isArray(data.posts)) {
-        state.posts = data.posts;
-        renderPosts(data.posts);
+        state.posts = append === true ? [...state.posts, ...data.posts] : data.posts;
+        renderPosts(state.posts);
+        more.hidden = !data.has_more;
+        if (state.sharedPost) {
+          if (data.posts.length) stream.scrollIntoView({ block: 'center' });
+          else showToast('This shared post is no longer available.');
+        }
       } else {
         throw new Error(data.message || 'Failed to load posts');
       }
     } catch (err) {
+      if (request !== state.feedRequest) return;
       console.error('Failed to load posts:', err);
       if (stream) stream.innerHTML = '';
       if (emptyState) emptyState.style.display = 'none';
       if (errorState) errorState.style.display = 'flex';
     } finally {
-      showFeedSkeleton(false);
+      if (request === state.feedRequest) showFeedSkeleton(false);
     }
   }
 
@@ -1222,7 +1223,7 @@
       return `
         <div class="conversation-item ${isActive ? 'active' : ''}" data-conv-id="${conv.conversation_id}" data-participant-id="${conv.participant?.user_id || ''}">
           <div class="conv-avatar-wrap">
-            <img src="${escapeHtml(conv.participant?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150')}" alt="${escapeHtml(conv.participant?.full_name || 'Trekker')}" />
+            <img src="${escapeHtml(conv.participant?.avatar || '/whitebg_logo_processed.png')}" alt="${escapeHtml(conv.participant?.full_name || 'Trekker')}" />
             <span class="conv-online-dot" style="display: ${isOnline ? 'block' : 'none'};"></span>
           </div>
           <div class="conv-meta">
@@ -1305,7 +1306,7 @@
 
     const isOnline = conv.participant?.online_status === 'online' || (state.onlineUsers && state.onlineUsers.has(String(conv.participant?.user_id)));
 
-    if (avatar) avatar.src = conv.participant?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150';
+    if (avatar) avatar.src = conv.participant?.avatar || '/whitebg_logo_processed.png';
     if (name) name.textContent = conv.participant?.full_name || 'Trekker';
 
     if (onlineDot) {
@@ -1356,11 +1357,11 @@
       const trek = msg.trek_data;
       return `
         <div class="chat-msg-row ${isSelf ? 'self' : 'other'}" data-msg-id="${msg.message_id || ''}" data-client-msg-id="${msg.client_message_id || ''}">
-          ${!isSelf ? `<img src="${escapeHtml(msg.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150')}" class="chat-msg-avatar" alt="" />` : ''}
+          ${!isSelf ? `<img src="${escapeHtml(msg.avatar || '/whitebg_logo_processed.png')}" class="chat-msg-avatar" alt="" />` : ''}
           <div class="chat-msg-content-wrap">
             <div class="chat-trek-card">
               <div class="chat-trek-card-img-wrap">
-                <img src="${escapeHtml(trek.image || 'https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=600')}" alt="${escapeHtml(trek.name)}" />
+                <img src="${escapeHtml(trek.image || '/Nature.jpg')}" alt="${escapeHtml(trek.name)}" />
                 <span class="chat-trek-diff-badge">${escapeHtml(trek.difficulty || 'MODERATE')}</span>
               </div>
               <div class="chat-trek-card-content">
@@ -1387,7 +1388,7 @@
     if (msg.message_type === 'image' && msg.attachment_url) {
       return `
         <div class="chat-msg-row ${isSelf ? 'self' : 'other'}" data-msg-id="${msg.message_id || ''}" data-client-msg-id="${msg.client_message_id || ''}">
-          ${!isSelf ? `<img src="${escapeHtml(msg.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150')}" class="chat-msg-avatar" alt="" />` : ''}
+          ${!isSelf ? `<img src="${escapeHtml(msg.avatar || '/whitebg_logo_processed.png')}" class="chat-msg-avatar" alt="" />` : ''}
           <div class="chat-msg-content-wrap">
             <div class="chat-photo-bubble">
               <img src="${escapeHtml(msg.attachment_url)}" alt="Photo Attachment" />
@@ -1403,7 +1404,7 @@
 
     return `
       <div class="chat-msg-row ${isSelf ? 'self' : 'other'}" data-msg-id="${msg.message_id || ''}" data-client-msg-id="${msg.client_message_id || ''}">
-        ${!isSelf ? `<img src="${escapeHtml(msg.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150')}" class="chat-msg-avatar" alt="" />` : ''}
+        ${!isSelf ? `<img src="${escapeHtml(msg.avatar || '/whitebg_logo_processed.png')}" class="chat-msg-avatar" alt="" />` : ''}
         <div class="chat-msg-content-wrap">
           <div class="chat-msg-bubble">
             ${escapeHtml(msg.content || '')}
@@ -1609,9 +1610,7 @@
     list.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--comm-text-muted);">Loading TrekIndia routes...</div>';
 
     try {
-      const res = await fetch('/api/treks');
-      const data = await res.json();
-      const treks = data.treks || data.data || [];
+      const treks = await loadTrailPicker();
       renderShareTrekList(treks);
 
       if (searchInput) {
@@ -1638,9 +1637,9 @@
       return;
     }
 
-    list.innerHTML = treks.map(t => `
+    list.innerHTML = treks.slice(0, 40).map(t => `
       <div class="new-chat-trekker-row" data-trek-id="${t.id}" style="gap: 12px;">
-        <img src="${escapeHtml(t.image || 'https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=300')}" style="width: 52px; height: 52px; border-radius: 8px; object-fit: cover;" alt="" />
+        <img src="${escapeHtml(t.image || '/Nature.jpg')}" style="width: 52px; height: 52px; border-radius: 8px; object-fit: cover;" alt="" />
         <div style="flex: 1; min-width: 0;">
           <strong style="display: block; font-size: 0.92rem; color: var(--comm-text-primary);">${escapeHtml(t.name)}</strong>
           <span style="font-size: 0.78rem; color: var(--comm-text-muted);">⛰️ ${escapeHtml(t.altitude || t.elevation || '3,800m')} • ⏱️ ${escapeHtml(t.duration || '6 Days')}</span>
@@ -1688,7 +1687,39 @@
   }
 
   // ─── 7. CREATE POST MULTI-STEP WORKFLOW ─────────────────────────────────────
-  function openCreatePostModal() {
+  const emptyPost = structuredClone(state.createPostData);
+  const fields = { caption: 'Caption', location: 'Location', difficulty: 'Difficulty', elevation_m: 'Elevation', duration_days: 'Duration', distance_km: 'Distance', hashtags: 'Hashtags' };
+  const postInput = key => document.getElementById('post' + fields[key] + 'Input');
+  function collectPost() {
+    for (const key in fields) state.createPostData[key] = postInput(key).value;
+  }
+  function restorePost(draft) {
+    const data = state.createPostData = { ...structuredClone(emptyPost), ...draft };
+    for (const key in fields) postInput(key).value = data[key] ?? '';
+    document.querySelectorAll('.type-card').forEach(card => card.classList.toggle('active', card.dataset.type === data.post_type));
+    document.getElementById('selectedTrekPill').style.display = data.trek_id ? 'inline-flex' : 'none';
+    document.getElementById('selectedTrekName').textContent = data.trek_name || '';
+    document.getElementById('postTrekSearchInput').value = '';
+    document.getElementById('postImageInput').value = '';
+    renderPreviews();
+  }
+  let loadedDraft = false;
+  async function openCreatePostModal() {
+    if (!loadedDraft) {
+      try {
+        const res = await fetch('/api/community/draft');
+        if (!res.ok) throw new Error();
+        const { draft } = await res.json();
+        if (draft) {
+          restorePost(draft);
+          showToast('Your saved draft is open.');
+        }
+        loadedDraft = true;
+      } catch {
+        showToast('Could not check saved drafts. Try again.');
+        return;
+      }
+    }
     state.createPostStep = 1;
     updateCreatePostStepUI();
 
@@ -1735,27 +1766,27 @@
     if (!previewContainer) return;
 
     const data = state.createPostData;
-    const images = data.images.length > 0 ? data.images : ['https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1200&q=85'];
+    const images = data.images;
 
     previewContainer.innerHTML = `
       <div class="comm-post-card" style="margin: 0; box-shadow: none; border-color: var(--comm-border);">
         <div class="post-header">
           <div class="post-author-wrap">
             <div class="post-author-avatar">
-              <img src="${escapeHtml(state.currentUser?.profile_image || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150')}" />
+              <img src="${escapeHtml(state.currentUser?.profile_image || '/whitebg_logo_processed.png')}" />
             </div>
             <div class="post-author-meta">
               <span class="post-author-name">${escapeHtml(state.currentUser?.full_name || 'You')}</span>
-              <span class="post-location-time">📍 ${escapeHtml(data.location || 'Himalayan Pass')} • Just now</span>
+              <span class="post-location-time">📍 ${escapeHtml(data.location || data.trek_name || 'India')} • Just now</span>
             </div>
           </div>
         </div>
-        <div class="post-media-frame">
-          <img src="${escapeHtml(images[0])}" class="post-media-img" />
+        <div class="post-media-frame" style="display:${images.length ? 'block' : 'none'}">
+          <img src="${escapeHtml(images[0] || '/Nature.jpg')}" class="post-media-img" />
           <div class="post-stats-overlay">
             <div class="overlay-pill">🌲 ${escapeHtml(data.difficulty || 'Moderate')}</div>
-            ${data.elevation_m ? `<div class="overlay-pill">⛰️ ${data.elevation_m}m</div>` : ''}
-            ${data.duration_days ? `<div class="overlay-pill">⏱️ ${data.duration_days} Days</div>` : ''}
+            ${data.elevation_m ? `<div class="overlay-pill">⛰️ ${escapeHtml(data.elevation_m)}m</div>` : ''}
+            ${data.duration_days ? `<div class="overlay-pill">⏱️ ${escapeHtml(data.duration_days)} Days</div>` : ''}
           </div>
         </div>
         <div class="post-caption-wrap">
@@ -1789,11 +1820,13 @@
         const modal = document.getElementById('createPostModalOverlay');
         if (modal) modal.style.display = 'none';
 
-        // Reload feed
-        loadPosts();
-      }
+        restorePost(null);
+        const removed = await fetch('/api/community/draft', { method: 'DELETE' }).catch(() => null);
+        if (!removed?.ok) showToast('Post published. The old draft could not be cleared.');
+        switchCommunityTab('feed', document.querySelector('.comm-nav-item[data-tab="feed"]'));
+      } else showToast(data.message || 'Publishing failed. Your post is still open.');
     } catch (err) {
-      console.error('Failed to publish post:', err);
+      showToast('Publishing failed. Check the photo size and your connection.');
     } finally {
       if (publishBtn) {
         publishBtn.disabled = false;
@@ -1907,7 +1940,7 @@
           </div>
           <p class="trekker-card-bio">${escapeHtml(t.bio || 'Mountain enthusiast on TrekIndia.')}</p>
           <div class="trekker-card-stats">
-            <div><strong>${t.treks_completed || 0}</strong> Treks</div> •
+            <div><strong>${t.treks_completed ?? "Private"}</strong> Treks</div> •
             <div><strong>${t.highest_altitude || '—'}</strong> Max Alt</div> •
             <div><strong>${t.followers_count || 0}</strong> Followers</div>
           </div>
@@ -2044,14 +2077,14 @@
 
     const isSelf = state.currentUser && (String(state.currentUser.user_id) === String(profile.user_id) || state.currentUser.username?.toLowerCase() === profile.username?.toLowerCase());
 
-    if (cover) cover.src = profile.cover_image || 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1200';
+    if (cover) cover.src = profile.cover_image || '/Nature.jpg';
     if (avatar) avatar.src = profile.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.full_name || profile.username)}&background=3a7d44&color=fff&size=150`;
     if (name) name.textContent = profile.full_name || profile.username;
     if (handle) handle.textContent = `@${profile.username}`;
     if (verifiedBadge) verifiedBadge.style.display = profile.is_verified ? 'inline-flex' : 'none';
     if (loc) loc.textContent = `📍 ${profile.location || 'India'}`;
     if (bio) bio.textContent = profile.bio || 'Mountain enthusiast & TrekIndia community member.';
-    if (treksCount) treksCount.textContent = profile.treks_completed || (profile.completed_treks_list ? profile.completed_treks_list.length : 0);
+    if (treksCount) treksCount.textContent = profile.history_private ? 'Private' : profile.treks_completed ?? 0;
     if (summits) summits.textContent = profile.highest_altitude || '—';
     if (followers) followers.textContent = profile.followers_count || 0;
     if (following) following.textContent = profile.following_count || 0;
@@ -2121,7 +2154,7 @@
           tabContent.innerHTML = `
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 14px;">
               ${profile.posts.map(p => {
-                const img = (p.images && p.images[0]) || 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600';
+                const img = (p.images && p.images[0]) || '/Nature.jpg';
                 return `
                   <div class="pmodal-post-thumb" style="height: 120px; border-radius: 8px; overflow: hidden; background: #17231A; position: relative; cursor: pointer;" title="${escapeHtml(p.caption || 'Post')}">
                     <img src="${escapeHtml(img)}" style="width: 100%; height: 100%; object-fit: cover;" />
@@ -2145,7 +2178,9 @@
         }
       } else if (tabKey === 'treks') {
         const treksList = profile.completed_treks_list || [];
-        if (treksList.length > 0) {
+        if (profile.history_private) {
+          tabContent.textContent = 'This trekker keeps their completed trails private.';
+        } else if (treksList.length > 0) {
           tabContent.innerHTML = `
             <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 14px;">
               ${treksList.map(t => `
@@ -2244,7 +2279,7 @@
       if (data.success && data.notifications) {
         list.innerHTML = data.notifications.map(n => `
           <div class="notif-item ${n.is_read ? 'read' : 'unread'}" style="padding: 12px 16px; border-bottom: 1px solid var(--comm-border); display: flex; gap: 12px; align-items: flex-start;">
-            <img src="${escapeHtml(n.actor?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100')}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover;" />
+            <img src="${escapeHtml(n.actor?.avatar || '/whitebg_logo_processed.png')}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover;" />
             <div style="flex: 1;">
               <strong style="font-size: 0.88rem; color: var(--comm-text-primary);">${escapeHtml(n.title)}</strong>
               <p style="font-size: 0.82rem; color: var(--comm-text-secondary); margin: 2px 0 4px;">${escapeHtml(n.message)}</p>
@@ -2348,7 +2383,40 @@
     });
     document.getElementById('heroCreatePostBtn')?.addEventListener('click', openCreatePostModal);
     document.getElementById('emptyCreateBtn')?.addEventListener('click', openCreatePostModal);
-    document.getElementById('addStoryTriggerBtn')?.addEventListener('click', openCreatePostModal);
+    const storyDialog = document.getElementById('storyUpload');
+    document.getElementById('addStoryTriggerBtn').onclick = () => storyDialog.showModal();
+    document.getElementById('cancelStory').onclick = () => storyDialog.close();
+    const storyForm = document.getElementById('storyForm');
+    storyForm.onsubmit = async event => {
+      event.preventDefault();
+      const file = document.getElementById('storyPhoto').files[0];
+      const status = document.getElementById('storyStatus');
+      if (!file || file.size > 5 * 1024 * 1024 || !/^image\/(png|jpeg|webp)$/.test(file.type)) {
+        status.textContent = 'Choose a JPEG, PNG or WebP photo under 5 MB.';
+        return;
+      }
+      const button = document.getElementById('publishStory');
+      button.disabled = true;
+      status.textContent = 'Uploading…';
+      try {
+        const media_url = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = reject;
+          reader.onload = () => resolve(reader.result);
+          reader.readAsDataURL(file);
+        });
+        const response = await fetch('/api/community/stories', { method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ media_url, caption: document.getElementById('storyCaption').value }) });
+        if (!response.ok) throw new Error();
+        status.textContent = '';
+        storyDialog.close();
+        storyForm.reset();
+        await loadStories();
+        showToast('Your story is visible for 24 hours.');
+      } catch { status.textContent = 'Upload failed. Please try again.'; }
+      finally { button.disabled = false; }
+    };
 
     // Messaging Navigation is handled via <a href="messages.html"> in sidebar and floating button
 
@@ -2393,7 +2461,7 @@
       card.addEventListener('click', () => {
         document.querySelectorAll('.type-card').forEach(c => c.classList.remove('active'));
         card.classList.add('active');
-        state.createPostData.type = card.getAttribute('data-type');
+        state.createPostData.post_type = card.getAttribute('data-type');
       });
     });
 
@@ -2424,7 +2492,7 @@
           return;
         }
 
-        const matches = state.availableTreks.filter(t => t.name.toLowerCase().includes(val));
+        const matches = state.availableTreks.filter(t => t.name.toLowerCase().includes(val)).slice(0, 12);
         if (matches.length > 0) {
           treksDropdown.innerHTML = matches.map(t => `
             <div class="trek-sugg-item" data-id="${t.id}" data-name="${escapeHtml(t.name)}" data-diff="${escapeHtml(t.difficulty)}" data-alt="${escapeHtml(t.altitude)}">
@@ -2465,14 +2533,12 @@
     // Create Modal Navigation
     document.getElementById('createModalNextBtn')?.addEventListener('click', () => {
       if (state.createPostStep === 3) {
-        // Collect form data
-        state.createPostData.caption = document.getElementById('postCaptionInput')?.value || '';
-        state.createPostData.location = document.getElementById('postLocationInput')?.value || '';
-        state.createPostData.difficulty = document.getElementById('postDifficultyInput')?.value || 'Moderate';
-        state.createPostData.elevation_m = document.getElementById('postElevationInput')?.value || null;
-        state.createPostData.duration_days = document.getElementById('postDurationInput')?.value || null;
-        state.createPostData.distance_km = document.getElementById('postDistanceInput')?.value || null;
-        state.createPostData.hashtags = document.getElementById('postHashtagsInput')?.value || '';
+        collectPost();
+        if (!state.createPostData.caption.trim()) {
+          postInput('caption').focus();
+          showToast('Write a caption before previewing.');
+          return;
+        }
       }
       if (state.createPostStep < 4) {
         state.createPostStep++;
@@ -2488,14 +2554,25 @@
     });
 
     document.getElementById('createModalPublishBtn')?.addEventListener('click', publishNewPost);
-    document.getElementById('createModalDraftBtn')?.addEventListener('click', () => {
-      showToast('Draft saved to your account. 📝');
-      document.getElementById('createPostModalOverlay').style.display = 'none';
+    document.getElementById('createModalDraftBtn')?.addEventListener('click', async event => {
+      const button = event.currentTarget;
+      collectPost();
+      button.disabled = true;
+      try {
+        const result = await fetch('/api/community/draft', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.createPostData) });
+        if (!result.ok) throw new Error();
+        showToast('Draft saved to your account.');
+        document.getElementById('createPostModalOverlay').style.display = 'none';
+      } catch { showToast('Could not save the draft. Check the photo size and try again.'); }
+      finally { button.disabled = false; }
     });
 
     // Profile Modal Close
     document.getElementById('closeProfileModalBtn')?.addEventListener('click', () => {
       document.getElementById('trekkerProfileModalOverlay').style.display = 'none';
+      const url = new URL(location.href);
+      url.searchParams.delete('trekker');
+      history.replaceState(null, '', url);
     });
     document.getElementById('openMyProfileModalBtn')?.addEventListener('click', () => {
       if (state.currentUser) openTrekkerProfile(state.currentUser.user_id);
@@ -2527,11 +2604,13 @@
       showToast('All notifications marked as read.');
     });
 
+    document.getElementById('morePosts').onclick = () => loadPosts(true);
     // Filter Chips
     document.querySelectorAll('.filter-chip').forEach(chip => {
       chip.addEventListener('click', () => {
         document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
         chip.classList.add('active');
+        state.sharedPost = null;
         const filter = chip.getAttribute('data-filter');
         if (filter === 'all') {
           state.currentTag = null;
@@ -2579,21 +2658,19 @@
       document.getElementById('shareModalOverlay').style.display = 'none';
     });
     document.getElementById('shareCopyLinkBtn')?.addEventListener('click', () => {
-      navigator.clipboard.writeText(window.location.href);
-      showToast('Link copied to clipboard! 🔗');
+      copyPostLink(state.shareId);
       document.getElementById('shareModalOverlay').style.display = 'none';
     });
     document.getElementById('shareToMessageBtn')?.addEventListener('click', () => {
       document.getElementById('shareModalOverlay').style.display = 'none';
-      const drawer = document.getElementById('messagesDrawerOverlay');
-      if (drawer) drawer.style.display = 'flex';
+      location.assign('/messages?post=' + state.shareId);
     });
     document.getElementById('shareNativeBtn')?.addEventListener('click', () => {
       if (navigator.share) {
         navigator.share({
           title: 'TrekIndia Community Post',
           text: 'Check out this epic trekking expedition on TrekIndia!',
-          url: window.location.href
+          url: location.origin + '/community?post=' + state.shareId
         }).catch(() => {});
       } else {
         showToast('Native share not supported on this browser.');
@@ -2610,34 +2687,43 @@
     if (e.target.files) handleFiles(e.target.files);
   }
 
-  function handleFiles(files) {
-    const previewsGrid = document.getElementById('uploadPreviewsGrid');
-    if (!previewsGrid) return;
-
-    Array.from(files).forEach(file => {
-      if (!file.type.startsWith('image/')) return;
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const base64 = event.target.result;
-        state.createPostData.images.push(base64);
-
-        const thumb = document.createElement('div');
-        thumb.className = 'preview-thumb-wrap';
-        thumb.innerHTML = `
-          <img src="${base64}" />
-          <button type="button" class="btn-remove-thumb">&times;</button>
-        `;
-        thumb.querySelector('.btn-remove-thumb').onclick = () => {
-          thumb.remove();
-          state.createPostData.images = state.createPostData.images.filter(img => img !== base64);
-        };
-        previewsGrid.appendChild(thumb);
+  function renderPreviews() {
+    const grid = document.getElementById('uploadPreviewsGrid');
+    grid.replaceChildren();
+    state.createPostData.images.forEach((src, index) => {
+      const thumb = document.createElement('div');
+      thumb.className = 'preview-thumb-wrap';
+      thumb.innerHTML = '<img alt="Post attachment" /><button type="button" class="btn-remove-thumb" aria-label="Remove image">×</button>';
+      thumb.querySelector('img').src = src;
+      thumb.querySelector('button').onclick = () => {
+        state.createPostData.images.splice(index, 1);
+        renderPreviews();
       };
-      reader.readAsDataURL(file);
+      grid.appendChild(thumb);
     });
   }
 
+  function handleFiles(files) {
+    const images = state.createPostData.images;
+    const selection = Array.from(files);
+    const size = selection.reduce((n, f) => n + f.size, 0) + images.reduce((n, src) => n + src.length * 0.75, 0);
+    if (size > 10 * 1024 * 1024 || selection.some(file => !/^image\/(jpeg|png|webp)$/.test(file.type))) {
+      return showToast('Select JPEG, PNG or WebP photos totalling up to 10 MB.');
+    }
+    for (const file of selection) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        images.push(reader.result);
+        renderPreviews();
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
   function switchCommunityTab(tab, btnEl) {
+    state.sharedPost = null;
+    state.feedRequest = null;
+    document.getElementById('morePosts').hidden = true;
     state.currentTab = tab;
     state.currentTag = null;
 
@@ -2681,7 +2767,16 @@
     }
   }
 
+  async function copyPostLink(postId) {
+    const url = location.origin + '/community?post=' + postId;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Post link copied.');
+    } catch { window.prompt('Copy this post link', url); }
+  }
+
   function openShareModal(postId) {
+    state.shareId = postId;
     const modal = document.getElementById('shareModalOverlay');
     if (modal) modal.style.display = 'flex';
   }
@@ -2756,8 +2851,7 @@
     document.body.appendChild(menu);
 
     document.getElementById('menuOptionCopy')?.addEventListener('click', () => {
-      navigator.clipboard.writeText(`${window.location.origin}/community#post-${postId}`);
-      showToast('Post link copied!');
+      copyPostLink(postId);
       menu.remove();
     });
 
@@ -2766,9 +2860,13 @@
       openShareModal(postId);
     });
 
-    document.getElementById('menuOptionReport')?.addEventListener('click', () => {
-      showToast('Thank you. Our safety team will review this report.');
+    document.getElementById('menuOptionReport')?.addEventListener('click', async () => {
       menu.remove();
+      try {
+        const response = await fetch('/api/community/posts/' + postId + '/report', { method: 'POST' });
+        if (!response.ok) throw new Error();
+        showToast('Report saved for moderation.');
+      } catch { showToast('Could not save the report. Please retry.'); }
     });
 
     document.getElementById('menuOptionDelete')?.addEventListener('click', async () => {
@@ -2810,6 +2908,7 @@
   }
 
   function filterByTag(tag) {
+    state.sharedPost = null;
     state.currentTag = tag;
     loadPosts();
     showToast(`Filtering by #${tag}`);

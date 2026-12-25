@@ -26,7 +26,7 @@ function openDB() {
   });
 }
 
-export const OfflineStorage = {
+const OfflineStorage = {
   async savePackage(pkg) {
     const db = await openDB();
     return new Promise((resolve, reject) => {
@@ -46,7 +46,8 @@ export const OfflineStorage = {
       };
 
       const putReq = store.put(record);
-      putReq.onsuccess = () => resolve(record);
+      tx.oncomplete = () => resolve(record);
+      tx.onabort = () => reject(tx.error);
       putReq.onerror = () => reject(putReq.error);
     });
   },
@@ -58,7 +59,7 @@ export const OfflineStorage = {
       const store = tx.objectStore(STORE_NAME);
 
       const numId = parseInt(trekIdOrSlug, 10);
-      if (!isNaN(numId)) {
+      if (/^\d+$/.test(String(trekIdOrSlug))) {
         const req = store.get(numId);
         req.onsuccess = () => resolve(req.result?.data || null);
         req.onerror = () => reject(req.error);
@@ -98,7 +99,8 @@ export const OfflineStorage = {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
       const req = store.delete(parseInt(trekId, 10));
-      req.onsuccess = () => resolve(true);
+      tx.oncomplete = () => resolve(true);
+      tx.onabort = () => reject(tx.error);
       req.onerror = () => reject(req.error);
     });
   }

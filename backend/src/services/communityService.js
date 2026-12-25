@@ -20,8 +20,7 @@ function getAuthorAvatar(profileImage, fullName, username) {
   if (profileImage && typeof profileImage === 'string' && profileImage.trim().length > 0) {
     return profileImage.trim();
   }
-  const name = fullName || username || 'Trekker';
-  return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=285D2A&color=fff&size=150`;
+  return '/whitebg_logo_processed.png';
 }
 
 // Relative time formatting helper
@@ -50,13 +49,22 @@ function formatRelativeTime(dateInput) {
 /**
  * Get Community Feed Posts with Database Filtering & Pagination
  */
-export async function getPosts({ tab = 'feed', tag, trek_id, search, limit = 20, offset = 0, currentUser }) {
+export async function getPosts({ tab = 'feed', tag, trek_id, authorId, postId, search, limit = 20, offset = 0, currentUser }) {
   const currentUserId = currentUser?.user_id ? parseInt(currentUser.user_id, 10) : null;
   const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 20, 1), 50);
   const safeOffset = Math.max(parseInt(offset, 10) || 0, 0);
 
   const whereConditions = [];
   const params = [];
+
+  if (authorId) {
+    params.push(authorId);
+    whereConditions.push(`p.user_id = $${params.length}`);
+  }
+  if (postId) {
+    params.push(postId);
+    whereConditions.push(`p.post_id = $${params.length}`);
+  }
 
   // Filter: Tab views
   if (tab === 'following' && currentUserId) {
@@ -276,7 +284,7 @@ export async function createPost({ user, post_type = 'experience', caption, trek
   if (!resolvedTrekId && trek_name) {
     try {
       const trekRes = await query(
-        `SELECT trek_id, trek_name, location FROM treks WHERE trek_name ILIKE $1 OR slug ILIKE $1 LIMIT 1`,
+        `SELECT t.trek_id, t.trek_name, s.state_name AS location FROM treks t JOIN states s USING (state_id) WHERE t.trek_name ILIKE $1 OR t.slug ILIKE $1 ORDER BY length(t.trek_name) LIMIT 1`,
         [`%${trek_name.trim()}%`]
       );
       if (trekRes.rows.length > 0) {
@@ -954,6 +962,7 @@ export async function searchUsers({ searchQuery, location, experience, difficult
       u.online_status,
       u.created_at,
       up.cover_image,
+      EXISTS (SELECT 1 FROM user_settings us WHERE us.user_id = u.user_id AND us.privacy_level = 'private') AS history_private,
       COALESCE((SELECT COUNT(*) FROM user_treks ut WHERE ut.user_id = u.user_id AND ut.status = 'completed'), 0) AS treks_completed,
       COALESCE((SELECT COUNT(*) FROM community_follows cf WHERE cf.following_id = u.user_id), 0) AS followers_count,
       COALESCE((SELECT COUNT(*) FROM community_follows cf WHERE cf.follower_id = u.user_id), 0) AS following_count,
@@ -984,7 +993,7 @@ export async function searchUsers({ searchQuery, location, experience, difficult
       location: [row.city, row.state].filter(Boolean).join(', ') || 'India',
       experience_level: 'Explorer',
       difficulty_preference: 'Moderate',
-      treks_completed: parseInt(row.treks_completed || 0, 10),
+      treks_completed: row.history_private ? null : parseInt(row.treks_completed || 0, 10),
       highest_altitude: null,
       states_explored: null,
       followers_count: parseInt(row.followers_count || 0, 10),
@@ -1024,6 +1033,7 @@ export async function getTrekkerProfile(identifier, currentUser) {
          u.user_id, u.username, u.full_name, u.profile_image, u.bio, u.city, u.state,
          u.is_verified, u.online_status, u.created_at,
          up.cover_image, up.location AS profile_location,
+         EXISTS (SELECT 1 FROM user_settings us WHERE us.user_id = u.user_id AND us.privacy_level = 'private') AS history_private,
          COALESCE((SELECT COUNT(*) FROM user_treks ut WHERE ut.user_id = u.user_id AND ut.status = 'completed'), 0) AS treks_completed,
          COALESCE((SELECT COUNT(*) FROM community_follows cf WHERE cf.following_id = u.user_id), 0) AS followers_count,
          COALESCE((SELECT COUNT(*) FROM community_follows cf WHERE cf.follower_id = u.user_id), 0) AS following_count,
@@ -1036,6 +1046,7 @@ export async function getTrekkerProfile(identifier, currentUser) {
          u.user_id, u.username, u.full_name, u.profile_image, u.bio, u.city, u.state,
          u.is_verified, u.online_status, u.created_at,
          up.cover_image, up.location AS profile_location,
+         EXISTS (SELECT 1 FROM user_settings us WHERE us.user_id = u.user_id AND us.privacy_level = 'private') AS history_private,
          COALESCE((SELECT COUNT(*) FROM user_treks ut WHERE ut.user_id = u.user_id AND ut.status = 'completed'), 0) AS treks_completed,
          COALESCE((SELECT COUNT(*) FROM community_follows cf WHERE cf.following_id = u.user_id), 0) AS followers_count,
          COALESCE((SELECT COUNT(*) FROM community_follows cf WHERE cf.follower_id = u.user_id), 0) AS following_count,
@@ -1065,14 +1076,15 @@ export async function getTrekkerProfile(identifier, currentUser) {
   const postsResult = await getPosts({
     currentUser,
     tab: 'all',
-    search: null,
+    authorId: uid,
     limit: 10,
     offset: 0
   });
-  const userPosts = postsResult.posts.filter(p => p.user_id === uid);
+  const userPosts = postsResult.posts;
 
   // Fetch completed treks
-  const completedTreksRes = await query(
+  const hideHistory = row.history_private && currentUserId !== uid;
+  const completedTreksRes = hideHistory ? { rows: [] } : await query(
     `SELECT t.trek_name AS name, t.elevation_m, t.difficulty, s.state_name AS state
      FROM user_treks ut
      JOIN treks t ON ut.trek_id = t.trek_id
@@ -1096,13 +1108,14 @@ export async function getTrekkerProfile(identifier, currentUser) {
     avatar: getAuthorAvatar(row.profile_image, row.full_name, row.username),
     cover_image: row.cover_image || null,
     bio: row.bio || 'TrekIndia Explorer.',
-    location: [row.city, row.state].filter(Boolean).join(', ') || 'India',
+    location: row.profile_location || [row.city, row.state].filter(Boolean).join(', ') || 'India',
     experience_level: 'Explorer',
     difficulty_preference: 'Moderate',
-    treks_completed: parseInt(row.treks_completed || 0, 10),
+    history_private: hideHistory,
+    treks_completed: hideHistory ? null : parseInt(row.treks_completed || 0, 10),
     followers_count: parseInt(row.followers_count || 0, 10),
     following_count: parseInt(row.following_count || 0, 10),
-    posts_count: userPosts.length,
+    posts_count: postsResult.total,
     is_verified: Boolean(row.is_verified),
     is_following: Boolean(row.is_following),
     online_status: isOnline ? 'online' : (row.online_status || 'offline'),

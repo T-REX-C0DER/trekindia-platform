@@ -73,7 +73,7 @@ export async function assessSafety(req, res, next) {
  */
 export async function estimateCost(req, res, next) {
   try {
-    const { trek_id, trek_slug, starting_city, group_size, duration_days, tier, gear_needed } = req.body;
+    const { trek_id, trek_slug, starting_city, travel_fare, group_size, duration_days, tier, gear_needed } = req.body;
     if (!trek_id && !trek_slug) {
       return res.status(400).json({
         success: false,
@@ -85,8 +85,9 @@ export async function estimateCost(req, res, next) {
     const result = await costIntelligenceService.estimateTrekCost({
       trekId: trek_id,
       trekSlug: trek_slug,
-      startingCity: starting_city || 'Delhi',
-      groupSize: group_size || 2,
+      startingCity: starting_city || 'Regional hub',
+      travelFare: travel_fare ?? 0,
+      groupSize: group_size ?? 2,
       durationDays: duration_days,
       tier: tier || 'standard',
       gearNeeded: gear_needed || 'basic',

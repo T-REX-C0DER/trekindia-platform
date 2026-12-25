@@ -57,22 +57,23 @@ async function runTests() {
     failed++;
   }
 
-  // Test 3: Like & Save Toggle in DB
+  // Test 3: Toggle only the isolated fixture post
   try {
-    const firstPost = await query(`SELECT post_id, user_id FROM community_posts LIMIT 1`);
+    if (!/^trekindia_test_[a-f0-9]{16}$/.test(process.env.DB_NAME)) throw new Error('Use npm test for isolated fixtures.');
+    const firstPost = await query("SELECT post_id, user_id FROM community_posts WHERE caption = 'Trail test #Hike' LIMIT 1");
     if (firstPost.rows.length > 0) {
       const pid = firstPost.rows[0].post_id;
-      const testUser = { user_id: 1, username: 'sanjaylade097' };
+      const testUser = { user_id: firstPost.rows[0].user_id, username: 'trailtest' };
 
       // Initial like toggle
       const like1 = await communityService.toggleLikePost(pid, testUser);
       // Verify DB row
-      const check1 = await query(`SELECT id FROM community_post_likes WHERE post_id = $1 AND user_id = $2`, [pid, 1]);
+      const check1 = await query(`SELECT id FROM community_post_likes WHERE post_id = $1 AND user_id = $2`, [pid, testUser.user_id]);
       const hasRow1 = check1.rows.length > 0;
 
       // Second like toggle (should remove)
       const like2 = await communityService.toggleLikePost(pid, testUser);
-      const check2 = await query(`SELECT id FROM community_post_likes WHERE post_id = $1 AND user_id = $2`, [pid, 1]);
+      const check2 = await query(`SELECT id FROM community_post_likes WHERE post_id = $1 AND user_id = $2`, [pid, testUser.user_id]);
       const hasRow2 = check2.rows.length > 0;
 
       if (like1.liked === hasRow1 && like2.liked === hasRow2 && hasRow1 !== hasRow2) {

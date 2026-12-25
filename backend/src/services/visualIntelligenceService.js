@@ -5,9 +5,7 @@
  */
 
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
-import { spawnSync } from 'child_process';
+import { execFile } from 'node:child_process';
 import { query, getClient } from '../config/database.js';
 
 export const ENGINE_METADATA = {
@@ -144,47 +142,17 @@ export async function resolveCanonicalTrek(input) {
   return null;
 }
 
-/**
- * Resolve any image reference (data URI, local file path, or remote URL) to base64
- */
+// Community image references are untrusted. Only process the attached pixels.
 export async function resolveImageToBase64(imgUrl) {
-  if (!imgUrl || typeof imgUrl !== 'string') return null;
+  if (typeof imgUrl !== 'string' || imgUrl.length > 14_000_000) return null;
   const trimmed = imgUrl.trim();
-  if (trimmed.startsWith('data:image/')) return trimmed;
-
-  // 1. Check if it's a local file on disk
-  try {
-    const localCandidates = [
-      trimmed,
-      path.resolve(trimmed),
-      path.resolve(process.cwd(), trimmed),
-      path.resolve(process.cwd(), 'uploads', trimmed)
-    ];
-    for (const cand of localCandidates) {
-      if (fs.existsSync(cand) && fs.statSync(cand).isFile()) {
-        const fileBuf = fs.readFileSync(cand);
-        return fileBuf.toString('base64');
-      }
-    }
-  } catch (_) {}
-
-  // 2. If HTTP/HTTPS URL, attempt download
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    try {
-      const resp = await fetch(trimmed, { signal: AbortSignal.timeout(4000) });
-      if (resp.ok) {
-        const arr = await resp.arrayBuffer();
-        return Buffer.from(arr).toString('base64');
-      }
-    } catch (_) {}
-  }
-
-  return null;
+  return /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/]+=*$/i.test(trimmed) ? trimmed : null;
 }
 
 /**
  * Extract 576-dimensional feature vector via Python AI Deep Vision Engine (PyTorch MobileNetV3)
  */
+let cliBusy = false;
 export async function extractVisualFeatureVector(imageBase64, mimeType = 'image/jpeg') {
   const cleanBase64 = imageBase64.replace(/^data:image\/[a-zA-Z0-9\+\-\.]+;base64,/, '').trim();
   const hash = crypto.createHash('sha256').update(Buffer.from(cleanBase64, 'base64')).digest('hex');
@@ -193,6 +161,7 @@ export async function extractVisualFeatureVector(imageBase64, mimeType = 'image/
   try {
     const resp = await fetch(`${ENGINE_METADATA.python_service_url}/api/v1/extract-features`, {
       method: 'POST',
+      signal: AbortSignal.timeout(30000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ image_base64: cleanBase64, mime_type: mimeType })
     });
@@ -201,8 +170,8 @@ export async function extractVisualFeatureVector(imageBase64, mimeType = 'image/
       if (data.success && Array.isArray(data.vector) && data.vector.length === ENGINE_METADATA.embedding_dimensions) {
         return {
           vector: data.vector,
-          dominant_features: data.dominant_features || ['High Mountain Terrain', 'Alpine Ridge'],
-          terrain_archetype: data.terrain_archetype || 'High-Altitude Snow & Glacial Alpine',
+          dominant_features: data.dominant_features || [],
+          terrain_archetype: data.terrain_archetype || 'Unknown',
           hash,
           provider: 'python_ai_service'
         };
@@ -215,50 +184,39 @@ export async function extractVisualFeatureVector(imageBase64, mimeType = 'image/
   // 2. Direct local Python AI execution via child process
   try {
     const pythonExe = process.env.PYTHON_PATH || 'python';
-    const pyProcess = spawnSync(pythonExe, ['-m', 'backend.python_ai.cli'], {
-      input: cleanBase64,
-      encoding: 'utf-8',
-      timeout: 15000,
-      maxBuffer: 20 * 1024 * 1024
-    });
-
-    if (pyProcess.status === 0 && pyProcess.stdout) {
-      const pyData = JSON.parse(pyProcess.stdout.trim());
+    // CPU inference can take longer on a cold start. Keep HTTP and WebSockets
+    // responsive and limit concurrent model loads on the command-line path.
+    if (cliBusy) throw new Error('Vision worker busy');
+    cliBusy = true;
+    let output;
+    try {
+      output = await new Promise((resolve, reject) => {
+        const child = execFile(pythonExe, ['-B', '-m', 'backend.python_ai.cli'],
+          { timeout: 90000, maxBuffer: 2 * 1024 * 1024, windowsHide: true },
+          (err, stdout) => err ? reject(err) : resolve(stdout));
+        child.stdin.on('error', reject);
+        child.stdin.end(cleanBase64);
+      });
+    } finally { cliBusy = false; }
+    if (output) {
+      const pyData = JSON.parse(output.trim());
       if (pyData.success && Array.isArray(pyData.vector) && pyData.vector.length === ENGINE_METADATA.embedding_dimensions) {
         return {
           vector: pyData.vector,
-          dominant_features: pyData.dominant_features || ['High Mountain Terrain', 'Alpine Ridge'],
-          terrain_archetype: pyData.terrain_archetype || 'High-Altitude Snow & Glacial Alpine',
+          dominant_features: pyData.dominant_features || [],
+          terrain_archetype: pyData.terrain_archetype || 'Unknown',
           hash: pyData.hash || hash,
           provider: 'python_ai_direct_cli'
         };
       }
     }
   } catch (err) {
-    // Continue to JS fallback if Python is unavailable
+    // Tell the client when the model cannot run.
   }
 
-  // 3. High-precision 576-dim deterministic fallback
-  const buf = Buffer.from(cleanBase64.slice(0, 8000), 'base64');
-  const dimCount = ENGINE_METADATA.embedding_dimensions;
-  const rawVec = new Array(dimCount).fill(0.04);
-
-  for (let i = 0; i < buf.length; i++) {
-    const dim = i % dimCount;
-    rawVec[dim] += (buf[i] / 255.0);
-  }
-
-  // L2 Normalize
-  const norm = Math.sqrt(rawVec.reduce((acc, v) => acc + v * v, 0));
-  const normalized = rawVec.map(v => (norm > 0 ? parseFloat((v / norm).toFixed(5)) : 0));
-
-  return {
-    vector: normalized,
-    dominant_features: ['Alpine Ridge', 'Crisp Azure Sky', 'Mountain Pass', 'Pine Forest'],
-    terrain_archetype: 'High-Altitude Alpine Terrain',
-    hash,
-    provider: 'local_deterministic_mobilenet_v3'
-  };
+  const error = new Error('Photo analysis is unavailable. Start the local vision service and try again.');
+  error.statusCode = 503;
+  throw error;
 }
 
 /**
@@ -331,10 +289,9 @@ export async function ingestPostForVisualLearning(postId) {
 
       const imgHash = crypto.createHash('sha256').update(String(imgUrl)).digest('hex');
 
-      // Resolve genuine image base64 bytes (handles data URI, local files, and remote URLs)
       const validBase64 = await resolveImageToBase64(imgUrl);
       if (!validBase64) {
-        console.warn(`[VisualEngine] Skipping image learning for post ${postId}: could not retrieve valid pixel bytes from ${imgUrl}`);
+        console.warn(`[VisualEngine] Skipping image learning for post ${postId}: unsupported attachment`);
         continue;
       }
 
@@ -426,7 +383,7 @@ export async function updateTrekVisualKnowledge(trekId, extraSignals = null, cli
   const embRes = await db.query(
     `SELECT embedding, source_reliability, verification_status 
      FROM trek_image_embeddings 
-     WHERE trek_id = $1 AND is_active = TRUE`,
+     WHERE trek_id = $1 AND is_active = TRUE AND cardinality(embedding) = 576`,
     [trekId]
   );
 
@@ -521,7 +478,7 @@ export async function searchVisualIntelligence({
         tie.verification_status,
         cosine_similarity(tie.embedding, $1::float[]) AS sim_score
       FROM trek_image_embeddings tie
-      WHERE tie.is_active = TRUE AND tie.trek_id IS NOT NULL
+      WHERE tie.is_active = TRUE AND tie.trek_id IS NOT NULL AND cardinality(tie.embedding) = cardinality($1::float[])
 
       UNION ALL
 
@@ -533,6 +490,7 @@ export async function searchVisualIntelligence({
         'verified' AS verification_status,
         cosine_similarity(tve.embedding, $1::float[]) AS sim_score
       FROM trek_visual_embeddings tve
+      WHERE cardinality(tve.embedding) = cardinality($1::float[])
     )
     SELECT 
       t.trek_id,
@@ -559,7 +517,7 @@ export async function searchVisualIntelligence({
     LEFT JOIN states s ON t.state_id = s.state_id
     LEFT JOIN districts d ON t.district_id = d.district_id
     LEFT JOIN trek_visual_knowledge tvk ON t.trek_id = tvk.trek_id
-    WHERE 1=1
+    WHERE t.status = 'active'
   `;
 
   const params = [vector];
@@ -621,11 +579,11 @@ export async function searchVisualIntelligence({
         slug: row.slug,
         state: row.state_name || 'India',
         district: row.district_name || '',
-        difficulty: row.difficulty || 'Moderate',
+        difficulty: row.difficulty || 'Unlisted',
         elevation_m: Math.max(Number(row.elevation_m) || 0, Number(row.highest_point_m) || 0),
         duration: row.duration_label || `${row.duration_hours || 4}h`,
-        rating: row.rating ? parseFloat(row.rating).toFixed(1) : '4.5',
-        matched_image_url: row.image_url,
+        rating: row.rating ? parseFloat(row.rating).toFixed(1) : null,
+        matched_image_url: /^[a-z0-9_-]+\.(png|jpg|webp)$/i.test(row.image_url) ? row.image_url : null,
         similarity_percentage: `${Math.round(calibratedScore * 100)}%`,
         confidence_band: confidenceBand,
         confidence_color: confidenceColor,
@@ -663,7 +621,7 @@ export async function searchVisualIntelligence({
       geographic_context_applied: Boolean(geographicContext?.state)
     },
     message: isConfident
-      ? `Visual evidence suggests a match with ${topCandidate.name} (${topCandidate.similarity_percentage} confidence).`
+      ? `Visual evidence suggests a match with ${topCandidate.name} (${topCandidate.similarity_percentage} similarity score).`
       : 'We could not confidently identify this exact destination. Showing the most visually comparable mountain trails across India.',
     disclaimer: 'TrekIndia Visual Intelligence uses multimodal landscape retrieval. Visual similarity indicates comparable terrain, flora, and morphology, and does not constitute certified satellite GPS provenance.'
   };

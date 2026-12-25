@@ -4,6 +4,7 @@
  * Trekkers Directory, Direct Messaging with Trek Cards, and Notifications.
  */
 
+import { query } from '../config/database.js';
 import * as communityService from '../services/communityService.js';
 
 export async function searchUsers(req, res, next) {
@@ -37,6 +38,7 @@ export async function listPosts(req, res, next) {
     const { tab, tag, trek_id, search, limit, offset } = req.query;
     const result = await communityService.getPosts({
       tab,
+      postId: /^\d+$/.test(req.query.post_id) ? req.query.post_id : null,
       tag,
       trek_id,
       search,
@@ -169,10 +171,11 @@ export async function getStories(req, res, next) {
 
 export async function addStory(req, res, next) {
   try {
-    const { media_url, caption, location, trek_name } = req.body;
+    const { media_url, caption, location, trek_name, trek_id } = req.body;
     const story = await communityService.addStory({
       user: req.user,
       media_url,
+      trek_id,
       caption,
       location,
       trek_name
@@ -342,5 +345,39 @@ export async function searchCommunity(req, res, next) {
     return res.status(200).json({ success: true, ...results });
   } catch (err) {
     next(err);
+  }
+}
+
+export async function postDraft(req, res, next) {
+  const id = req.user.user_id;
+  try {
+    res.set('Cache-Control', 'no-store');
+    if (req.method === 'GET') {
+      const { rows } = await query('SELECT draft FROM community_post_drafts WHERE user_id = $1', [id]);
+      return res.json({ success: true, draft: rows[0]?.draft ?? null });
+    }
+    if (req.method === 'DELETE') {
+      await query('DELETE FROM community_post_drafts WHERE user_id = $1', [id]);
+    } else {
+      if (typeof req.body?.caption !== 'string' || !Array.isArray(req.body.images) ||
+          !req.body.images.every(img => typeof img === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(img))) {
+        return res.status(400).json({ success: false, message: 'Invalid draft or unsupported photo format.' });
+      }
+      await query(`INSERT INTO community_post_drafts (user_id, draft) VALUES ($1, $2)
+        ON CONFLICT (user_id) DO UPDATE SET draft = excluded.draft, updated_at = now()`, [id, JSON.stringify(req.body)]);
+    }
+    res.json({ success: true });
+  } catch (error) { next(error); }
+}
+
+export async function reportPost(req, res, next) {
+  try {
+    if (!/^\d+$/.test(req.params.id)) return res.sendStatus(400);
+    await query('INSERT INTO community_post_reports (post_id, reporter_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+      [req.params.id, req.user.user_id]);
+    res.json({ success: true });
+  } catch (error) {
+    if (error.code === '23503') return res.status(404).json({ success: false, message: 'Post unavailable.' });
+    next(error);
   }
 }

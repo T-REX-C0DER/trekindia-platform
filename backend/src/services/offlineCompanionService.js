@@ -39,20 +39,16 @@ export async function generateOfflinePackage(trekIdentifier, userId = null) {
 
   // Emergency contact directory for the region
   const emergencyContacts = [
-    { agency: 'National Emergency Helpline', number: '112', type: 'All-India Universal Emergency' },
-    { agency: 'State Disaster Response Force (SDRF)', number: '1070', type: 'Mountain Disaster Response' },
-    { agency: 'Medical Emergency Ambulance', number: '108', type: 'Medical Care' },
-    { agency: 'Indian Red Cross Mountain Support', number: '011-23716441', type: 'Mountain Relief' },
-    { agency: 'Local Police Assistance', number: '100', type: 'Law Enforcement & Trail Head Verification' }
+    { agency: 'National Emergency Helpline', number: '112', type: 'All-India Universal Emergency' }
   ];
 
   // Verified offline preparation checklist
   const offlineChecklist = [
-    { id: 'off_1', title: 'Topographical Offline Map Cached', category: 'NAVIGATION', mandatory: true },
-    { id: 'off_2', title: 'Water Purification Tablets (4L daily)', category: 'HYDRATION', mandatory: true },
+    { id: 'off_1', title: 'Carry a separate offline trail map', category: 'NAVIGATION', mandatory: true },
+    { id: 'off_2', title: 'Water purification supplies', category: 'HYDRATION', mandatory: true },
     { id: 'off_3', title: 'Thermal Base Layer & Waterproof Outer Shell', category: 'CLOTHING', mandatory: true },
     { id: 'off_4', title: 'Headlamp with Spare Lithium Batteries', category: 'SAFETY', mandatory: true },
-    { id: 'off_5', title: 'Pulse Oximeter & First Aid Kit with ORS', category: 'MEDICAL', mandatory: maxElev >= 3000 },
+    { id: 'off_5', title: 'First aid kit and personal medical supplies', category: 'MEDICAL', mandatory: true },
     { id: 'off_6', title: 'Whistle & Fire Starter / Lighter', category: 'EMERGENCY', mandatory: true },
     { id: 'off_7', title: 'High-Density Energy Bars & Trail Mix', category: 'NUTRITION', mandatory: true }
   ];
@@ -101,7 +97,7 @@ export async function generateOfflinePackage(trekIdentifier, userId = null) {
       risk_level: altitudeZone.riskLevel,
       ams_warning: altitudeZone.amsRisk,
       rules: altitudeZone.rules,
-      emergency_protocol: 'If experiencing sudden shortness of breath, confusion, or inability to walk straight, descend at least 500m immediately. Do not sleep at higher elevation with symptoms.'
+      emergency_protocol: 'For confusion, unsteady walking or breathlessness at rest at altitude, seek emergency help and descend immediately with assistance.'
     },
     emergency_contacts: emergencyContacts,
     checklist: offlineChecklist,
